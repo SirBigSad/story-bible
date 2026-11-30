@@ -63,7 +63,7 @@ jobs:
             const s = readState();
             const win = new BrowserWindow({
               x: s.x, y: s.y, width: s.width || 1280, height: s.height || 900, minWidth: 380, minHeight: 600,
-              backgroundColor: '#14131a', autoHideMenuBar: true, title: 'Story Bible',
+              backgroundColor: '#0e0f14', autoHideMenuBar: true, title: 'Story Bible',
               webPreferences: { contextIsolation: true, spellcheck: true }
             });
             if (s.max) win.maximize();

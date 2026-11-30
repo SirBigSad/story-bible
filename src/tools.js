@@ -24,7 +24,7 @@ VIEW.timeline=function(){
  <label class="f" style="max-width:360px"><span>Only show what involves</span><select class="in" id="tlWho"><option value="">Everyone and everything</option>${people.map(p=>`<option value="${p.id}"${p.id===tlUi.who?' selected':''}>${esc(p.title)}</option>`).join('')}</select>${who&&dateField(who,/^born$/i)!==null?'<small class="hint">Shows their age at each moment.</small>':''}</label>
  ${rows.length?`<div class="tl">${rows.map(r=>{const k=K(r.e.type);const eh=eras.length&&(r.era?r.era.id:'none')!==lastEra?`<div class="era">${esc(r.era?r.era.name:'Outside any era')}</div>`:'';lastEra=r.era?r.era.id:'none';const lab=/^(year|date)$/i.test(r.k)?'':r.k.toLowerCase();
   return eh+`<div class="tli" style="--c:${k.color}"><div class="yr">${esc(r.v)}</div><button data-open="${(r.via||r.e).id}"><b>${esc(r.e.title)}</b>${lab?` <span class="lab2">${esc(lab)}</span>`:''}${ageAt(r)}<span>${esc(r.e.summary||'')}</span></button></div>`}).join('')}</div>`:
- `<div class="empty">${icon('event',40,'#e07a9a')}<h3>No dates${tlUi.who||tlUi.era!=='all'?' here':' yet'}</h3>Add a Year to an event, or Born to a character, and it will appear here.<br><br><button class="btn pri" data-a="newkind" data-k="event">New event</button></div>`}`}</div>`;
+ `<div class="empty">${icon('event',40,'#f06292')}<h3>No dates${tlUi.who||tlUi.era!=='all'?' here':' yet'}</h3>Add a Year to an event, or Born to a character, and it will appear here.<br><br><button class="btn pri" data-a="newkind" data-k="event">New event</button></div>`}`}</div>`;
  if($('tlWho'))$('tlWho').onchange=ev=>{tlUi.who=ev.target.value;route()};
  if($('laneMode'))$('laneMode').onchange=ev=>{tlUi.lanes=ev.target.value;route()};
 };
@@ -38,7 +38,7 @@ function lanesHTML(){
  const lanes=laneEntries.map(L=>{const nb=neighbours(L);return{L,items:rows.filter(r=>r.e.id===L.id||nb.has(r.e.id)||(r.via&&r.via.id===L.id))}}).filter(l=>l.items.length);
  const all=lanes.flatMap(l=>l.items);
  const opts=`<label class="f" style="max-width:300px"><span>One lane for each</span><select class="in" id="laneMode">${[['faction','Faction'],['place','Place'],['character','Character'],['starred','Starred entry']].concat(Object.entries(kinds()).filter(([k,t])=>t.custom).map(([k,t])=>[k,t.label])).map(([k,l])=>`<option value="${k}"${k===mode?' selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
- if(!all.length)return opts+`<div class="empty">${icon('event',40,'#e07a9a')}<h3>Nothing to line up</h3>Link events to ${mode==='starred'?'starred entries':esc(K(mode).plural.toLowerCase())} and they'll appear in lanes here.</div>`;
+ if(!all.length)return opts+`<div class="empty">${icon('event',40,'#f06292')}<h3>Nothing to line up</h3>Link events to ${mode==='starred'?'starred entries':esc(K(mode).plural.toLowerCase())} and they'll appear in lanes here.</div>`;
  const min=Math.min(...all.map(r=>r.abs)),max=Math.max(...all.map(r=>r.abs));const span=Math.max(1,max-min);
  if(!tlUi.zoom)tlUi.zoom=Math.max(.05,Math.min(40,Math.max(200,Math.min(900,(mainPane.clientWidth||400)-260))/span));
  const pxy=tlUi.zoom,pad=170,Wd=Math.round(span*pxy)+pad+120;
@@ -59,14 +59,14 @@ VIEW.more=function(){
  const item=(go,ic,col,title,sub)=>`<button class="card" data-go="${go}">${icon(ic,24,col)}<div class="grow"><b>${title}</b><span class="s">${sub}</span></div></button>`;
  mainPane.innerHTML=`<div class="wrap"><h2 class="v">More</h2><p class="lead">Tools for building and checking your world.</p>
  <div class="menu">
- ${item('spark','dice','#d9a7a0','Story spark','Random situations built from your cast')}
- ${item('names','name','#e8c46a','Name generator','Names for people, places and cultures')}
- ${item('check','check',issues?'#e3876f':'#8fd4c1','Continuity check',issues?plural(issues,'problem')+' found':'Looks consistent')}
- ${item('kinds','shapes','#c49be6','Entry kinds','Make your own: magic systems, religions, ships…')}
- ${item('calendar','cal','#e07a9a','Calendar and eras','How years are counted in this world')}
- ${item('world','place','#7fb7e0','World settings','Name, worlds, backup and restore')}
- ${item('sync','cloud',sync.token?'#8fd4c1':'#9c95ab','Sync',sync.token?'On · '+(sync.last?'last synced '+ago(sync.last):'not synced yet'):'Keep your phone and PC in step')}
- ${item('write','story','#d9a7a0','Writing goal',(S.ui.daily[today()]||0)+' of '+S.ui.goal+' words today')}
+ ${item('spark','dice','#ff8fab','Story spark','Random situations built from your cast')}
+ ${item('names','name','#ffd166','Name generator','Names for people, places and cultures')}
+ ${item('check','check',issues?'#ff8a73':'#7ee0c3','Continuity check',issues?plural(issues,'problem')+' found':'Looks consistent')}
+ ${item('kinds','shapes','#b388ff','Entry kinds','Make your own: magic systems, religions, ships…')}
+ ${item('calendar','cal','#f06292','Calendar and eras','How years are counted in this world')}
+ ${item('world','place','#64b5f6','World settings','Name, worlds, backup and restore')}
+ ${item('sync','cloud',sync.token?'#7ee0c3':'#9899aa','Sync',sync.token?'On · '+(sync.last?'last synced '+ago(sync.last):'not synced yet'):'Keep your phone and PC in step')}
+ ${item('write','story','#ff8fab','Writing goal',(S.ui.daily[today()]||0)+' of '+S.ui.goal+' words today')}
  </div></div>`;
 };
 
@@ -105,7 +105,7 @@ VIEW.spark=function(){
  if(!spark||VIEW.spark.fresh)spark=makeSpark();VIEW.spark.fresh=false;
  mainPane.innerHTML=`<div class="wrap"><button class="backbtn" data-go="more">‹ More</button><h2 class="v">Story spark</h2><p class="lead">A random situation built from your own characters, places and factions. Keep rolling until one makes you want to write.</p>
  ${spark?`<div class="spark">${inline(spark)}</div><div class="row"><button class="btn pri" data-a="spark">Roll again</button><button class="btn" data-a="keepspark">Start a story from this</button></div>`:
- `<div class="empty">${icon('dice',40,'#d9a7a0')}<h3>Needs a cast</h3>Add at least one character and one place to get story sparks.</div>`}</div>`;
+ `<div class="empty">${icon('dice',40,'#ff8fab')}<h3>Needs a cast</h3>Add at least one character and one place to get story sparks.</div>`}</div>`;
 };
 ACT.spark=()=>{VIEW.spark.fresh=true;route()};
 ACT.keepspark=()=>{let t='Story idea',n=2;while(byTitle(t))t='Story idea '+n++;const id=uid();W().entries[id]={id,type:'story',title:t,summary:plain(spark),fields:{Status:'Idea'},body:spark,tags:['spark'],rels:[],imgs:[],created:now(),updated:now(),target:0,chapters:[{id:uid(),title:'Chapter 1',scenes:[{id:uid(),title:'Opening',status:'Idea',pov:'',place:'',cast:[],summary:plain(spark),text:'',updated:now()}]}]};save();go('story/'+id);toast('Story created. Rename it from Story notes.')};

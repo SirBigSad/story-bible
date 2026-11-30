@@ -11,7 +11,7 @@ VIEW.world=function(){
   <div class="stat"><div><b>${all.length}</b>entries</div><div><b>${wc.toLocaleString()}</b>words of notes</div><div><b>${sc.toLocaleString()}</b>words of story</div><div><b>${w.maps.length}</b>${w.maps.length===1?'map':'maps'}</div>${Object.entries(counts).map(([k,n])=>`<div><b>${n}</b>${esc(K(k)[n>1?'plural':'label'].toLowerCase())}</div>`).join('')}</div>
  </div>
  <div class="box"><h3>Your worlds</h3>
-  ${Object.values(S.worlds).sort((a,b)=>a.created-b.created).map(x=>`<button class="card${x.id===S.current?' sel':''}" data-a="openworld" data-id="${x.id}">${icon('place',22,'#8fd4c1')}<div class="grow"><b>${esc(x.name)}</b><em>${plural(Object.keys(x.entries).length,'entry','entries')}${x.id===S.current?' · open now':''}</em></div></button>`).join('')}
+  ${Object.values(S.worlds).sort((a,b)=>a.created-b.created).map(x=>`<button class="card${x.id===S.current?' sel':''}" data-a="openworld" data-id="${x.id}">${icon('place',22,'#7ee0c3')}<div class="grow"><b>${esc(x.name)}</b><em>${plural(Object.keys(x.entries).length,'entry','entries')}${x.id===S.current?' · open now':''}</em></div></button>`).join('')}
   <div class="row" style="margin-top:8px"><button class="btn pri" data-a="newworld">New world</button><button class="btn ghost danger" data-a="delworld">Delete this world</button></div>
  </div>
  <div class="box"><h3>Backup</h3><p class="note" style="margin:0 0 10px">Everything is saved on this device. A backup file holds all your worlds and pictures; keep one somewhere safe, or use it to move to another device.${Sync.cfg().token?' Sync is on, so your worlds are also kept in your GitHub account.':''}</p>
@@ -117,7 +117,7 @@ VIEW.calendar=function(){
  <div class="box"><h3>Try a date</h3><input class="in" id="eraTry" placeholder="e.g. 3 ${esc(c.months[0]?.name||'Frostmoot')} 40 BS"><p class="note" id="eraOut" style="margin:8px 0 0"></p></div></div>`;
  const tryIt=()=>{const v=$('eraTry').value;const d=parseDate(v);if(!v){$('eraOut').textContent='';return}if(!d){$('eraOut').textContent='No number found';return}
   const parts=[`Year ${Math.floor(d.year)} on the shared line${d.era?' · '+d.era.name:' · no era matched'}`];if(d.month>=0){const di=dayInfo(d.year,d.month,d.day);if(di.wd)parts.push(di.wd);di.hol.forEach(h=>parts.push(h.name));di.moons.filter(x=>x.full).forEach(x=>parts.push(x.mo.name+' is full'))}
-  const other=eras.filter(x=>x!==d.era&&x.abbr).map(x=>inEra(d.abs,x)+' '+x.abbr);if(other.length)parts.push('= '+other.join(' = '));$('eraOut').textContent=parts.join(' · ')};
+  const other=eras.filter(x=>x!==d.era&&x.abbr&&inEra(d.abs,x)>0).map(x=>inEra(d.abs,x)+' '+x.abbr);if(other.length)parts.push('= '+other.join(' = '));$('eraOut').textContent=parts.join(' · ')};
  $('eraTry').oninput=tryIt;
  const save2=()=>{touch();save()};
  $('calNow').onchange=ev=>{c.now=ev.target.value.trim();save2()};

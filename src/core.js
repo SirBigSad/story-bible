@@ -47,31 +47,31 @@ const ICONS={
  shapes:'M4 4h7v7H4zM17.5 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM7.5 14L11 20H4zM14 14h7v7h-7z'
 };
 const KIND_ICONS=['character','place','faction','creature','item','lore','event','story','note','magic','sun','speech','crown','sword','leaf','gem','mask','tower','ship','scroll','map'];
-const SWATCHES=['#e58a6b','#7fb7e0','#c49be6','#9fcf7a','#e8c46a','#8fd4c1','#e07a9a','#d9a7a0','#a9a3b6','#b48cf0','#f0a35e','#6fc3d6','#d4d46a','#ef8fb7','#9aa7f0'];
+const SWATCHES=['#ff8a65','#64b5f6','#b388ff','#81c784','#ffd166','#7ee0c3','#f06292','#ff8fab','#a0a3b1','#9d7bff','#ffab5e','#4dd0e1','#e6e15c','#ff80ab','#8c9eff'];
 
 /* ---------- kinds of entries (built in + your own) ---------- */
 const BASE_KINDS={
- character:{label:'Character',plural:'Characters',color:'#e58a6b',icon:'character',fields:['Role','Species','Born','Died','Status','Affiliation','Home','Appearance']},
- place:{label:'Place',plural:'Places',color:'#7fb7e0',icon:'place',fields:['Region','Kind','Founded','Population','Ruler','Climate']},
- faction:{label:'Faction',plural:'Factions',color:'#c49be6',icon:'faction',fields:['Leader','Base','Founded','Goal','Allies','Rivals']},
- creature:{label:'Creature',plural:'Creatures',color:'#9fcf7a',icon:'creature',fields:['Habitat','Diet','Size','Danger']},
- item:{label:'Item',plural:'Items',color:'#e8c46a',icon:'item',fields:['Kind','Owner','Origin','Power']},
- lore:{label:'Lore',plural:'Lore',color:'#8fd4c1',icon:'lore',fields:['Category','Known by','Origin']},
- event:{label:'Event',plural:'Events',color:'#e07a9a',icon:'event',fields:['Year','Location','Who was there','Outcome']},
- story:{label:'Story',plural:'Stories',color:'#d9a7a0',icon:'story',fields:['Status','POV','Setting','Theme']},
- note:{label:'Note',plural:'Notes',color:'#a9a3b6',icon:'note',fields:[]}
+ character:{label:'Character',plural:'Characters',color:'#ff8a65',icon:'character',fields:['Role','Species','Born','Died','Status','Affiliation','Home','Appearance']},
+ place:{label:'Place',plural:'Places',color:'#64b5f6',icon:'place',fields:['Region','Kind','Founded','Population','Ruler','Climate']},
+ faction:{label:'Faction',plural:'Factions',color:'#b388ff',icon:'faction',fields:['Leader','Base','Founded','Goal','Allies','Rivals']},
+ creature:{label:'Creature',plural:'Creatures',color:'#81c784',icon:'creature',fields:['Habitat','Diet','Size','Danger']},
+ item:{label:'Item',plural:'Items',color:'#ffd166',icon:'item',fields:['Kind','Owner','Origin','Power']},
+ lore:{label:'Lore',plural:'Lore',color:'#4dd0e1',icon:'lore',fields:['Category','Known by','Origin']},
+ event:{label:'Event',plural:'Events',color:'#f06292',icon:'event',fields:['Year','Location','Who was there','Outcome']},
+ story:{label:'Story',plural:'Stories',color:'#ff8fab',icon:'story',fields:['Status','POV','Setting','Theme']},
+ note:{label:'Note',plural:'Notes',color:'#a0a3b1',icon:'note',fields:[]}
 };
 const KIND_PRESETS=[
- {label:'Magic system',plural:'Magic systems',icon:'magic',color:'#b48cf0',fields:['Source','Cost','Limits','Who can use it','Known effects']},
- {label:'Religion',plural:'Religions',icon:'sun',color:'#f0a35e',fields:['Deities','Beliefs','Rites','Holy places','Followers']},
- {label:'Deity',plural:'Deities',icon:'crown',color:'#d4d46a',fields:['Domain','Symbol','Worshipped by','Temperament']},
- {label:'Language',plural:'Languages',icon:'speech',color:'#6fc3d6',fields:['Spoken in','Script','Sounds','Sample phrase']},
- {label:'Culture',plural:'Cultures',icon:'mask',color:'#ef8fb7',fields:['Homeland','Values','Customs','Food','Dress']},
- {label:'Ship',plural:'Ships',icon:'ship',color:'#9aa7f0',fields:['Class','Captain','Crew','Home port','Built']},
- {label:'Weapon',plural:'Weapons',icon:'sword',color:'#e58a6b',fields:['Wielder','Made by','Material','Powers']},
- {label:'Building',plural:'Buildings',icon:'tower',color:'#7fb7e0',fields:['Location','Built','Owner','Purpose']},
- {label:'Plant',plural:'Plants',icon:'leaf',color:'#9fcf7a',fields:['Habitat','Uses','Dangers']},
- {label:'Spell',plural:'Spells',icon:'gem',color:'#b48cf0',fields:['School','Effect','Cost','Range']}
+ {label:'Magic system',plural:'Magic systems',icon:'magic',color:'#9d7bff',fields:['Source','Cost','Limits','Who can use it','Known effects']},
+ {label:'Religion',plural:'Religions',icon:'sun',color:'#ffab5e',fields:['Deities','Beliefs','Rites','Holy places','Followers']},
+ {label:'Deity',plural:'Deities',icon:'crown',color:'#e6e15c',fields:['Domain','Symbol','Worshipped by','Temperament']},
+ {label:'Language',plural:'Languages',icon:'speech',color:'#4dd0e1',fields:['Spoken in','Script','Sounds','Sample phrase']},
+ {label:'Culture',plural:'Cultures',icon:'mask',color:'#ff80ab',fields:['Homeland','Values','Customs','Food','Dress']},
+ {label:'Ship',plural:'Ships',icon:'ship',color:'#8c9eff',fields:['Class','Captain','Crew','Home port','Built']},
+ {label:'Weapon',plural:'Weapons',icon:'sword',color:'#ff8a65',fields:['Wielder','Made by','Material','Powers']},
+ {label:'Building',plural:'Buildings',icon:'tower',color:'#64b5f6',fields:['Location','Built','Owner','Purpose']},
+ {label:'Plant',plural:'Plants',icon:'leaf',color:'#81c784',fields:['Habitat','Uses','Dangers']},
+ {label:'Spell',plural:'Spells',icon:'gem',color:'#9d7bff',fields:['School','Effect','Cost','Range']}
 ];
 function kinds(w){
  w=w||W();const out={};
@@ -94,10 +94,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const words=s=>{const m=String(s||'').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(x,a,b)=>b||a).match(/[A-Za-z0-9À-￿'’-]+/g);return m?m.length:0};
 const plural=(n,w,p)=>n+' '+(n===1?w:(p||w+'s'));
 function ago(t){const d=(now()-t)/1000;if(d<60)return'just now';if(d<3600)return Math.floor(d/60)+' min ago';if(d<86400)return Math.floor(d/3600)+' h ago';if(d<86400*30)return Math.floor(d/86400)+' d ago';return new Date(t).toLocaleDateString()}
-const icon=(name,s=20,c)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]||ICONS.note}" fill="none" stroke="${c||'currentColor'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const icon=(name,s=20,c)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"${c?` style="color:${c}"`:''}><path d="${ICONS[name]||ICONS.note}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const kIcon=(type,s=20)=>{const k=K(type);return icon(k.icon,s,k.color)};
-function icBox(e,s=36){const k=K(e.type);const img=e.imgs&&e.imgs[0];return `<span class="ic" style="width:${s}px;height:${s}px;background:${k.color}1f">${img?`<img data-asset="${esc(img)}" alt="">`:icon(k.icon,Math.round(s*.56),k.color)}</span>`}
-const kindBox=(type,s=36)=>{const k=K(type);return `<span class="ic" style="width:${s}px;height:${s}px;background:${k.color}1f">${icon(k.icon,Math.round(s*.56),k.color)}</span>`};
+function icBox(e,s=36){const k=K(e.type);const img=e.imgs&&e.imgs[0];return `<span class="ic" style="width:${s}px;height:${s}px;--c:${k.color}">${img?`<img data-asset="${esc(img)}" alt="">`:icon(k.icon,Math.round(s*.56),k.color)}</span>`}
+const kindBox=(type,s=36)=>{const k=K(type);return `<span class="ic" style="width:${s}px;height:${s}px;--c:${k.color}">${icon(k.icon,Math.round(s*.56),k.color)}</span>`};
 
 /* ---------- storage ---------- */
 const KEY='storyBible.v1';
@@ -152,7 +152,7 @@ $('imgIn').onchange=ev=>{
  const r=new FileReader();
  r.onload=()=>{const im=new Image();im.onload=async()=>{
   const sc=Math.min(1,job.max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
-  const g=c.getContext('2d');g.fillStyle='#1c1a24';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+  const g=c.getContext('2d');g.fillStyle='#171821';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
   const data=c.toDataURL('image/jpeg',.86);const id='img'+uid();await IDB.put(id,data);job.res({id,w:c.width,h:c.height});
  };im.onerror=()=>toast('That file is not a picture this device can read.');im.src=r.result};
  r.readAsDataURL(f);
@@ -233,8 +233,9 @@ const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
 function parse(){const p=location.hash.slice(1).split('/').map(decodeURIComponent);return{v:p[0]||'wiki',a:p[1],b:p[2],c:p[3]}}
 const TABS=[['wiki','Wiki','lore',['wiki','e','edit','new','tree']],['write','Write','story',['write','story','scene','read','board','arc','revise']],['atlas','Atlas','map',['atlas','web','maps','map','places','factions']],['timeline','Timeline','event',['timeline']],['more','More','dots',['more','spark','names','check','world','kinds','calendar','sync','guide','foundations','health','gen','tables','secrets','look','publish']]];
 function tabOf(v){const t=TABS.find(t=>t[3].includes(v));return t?t[0]:'wiki'}
+const TAB_COLORS={wiki:'#7ee0c3',write:'#ff8fab',atlas:'#64b5f6',timeline:'#ffab5e',more:'#b388ff'};
 function drawTabs(active){
- const html=TABS.map(([k,l,ic])=>`<button class="tab${active===k?' on':''}" data-go="${k}">${icon(ic,22,active===k?'#8fd4c1':'#9c95ab')}<span>${l}</span></button>`).join('');
+ const html=TABS.map(([k,l,ic])=>`<button class="tab${active===k?' on':''}" data-go="${k}" style="--tc:${TAB_COLORS[k]}">${icon(ic,22)}<span>${l}</span></button>`).join('');
  $('tabsTop').innerHTML=html;$('tabsBottom').innerHTML=html;
 }
 let leaving=null;
@@ -334,8 +335,8 @@ function sampleWorld(){
 
  /* round 3 sample: calendar, cultures, languages, family, titles, secrets, legends, stances */
  Object.assign(w.cal,{months:['Frostmoot','Thawing','Seedtime','Bloom','Highsun','Harvest','Leaffall','Longnight'].map(n=>({name:n,days:45})),weekdays:['Sunday','Moonday','Tideday','Windday','Fireday','Restday'],moons:[{name:'Pale moon',cycle:30,offset:0}],holidays:[{name:'Night of Lanterns',month:7,day:45},{name:'Guild Day',month:4,day:1}],now:'310 AS'});
- w.kinds.kculture={label:'Culture',plural:'Cultures',icon:'mask',color:'#ef8fb7',fields:['Homeland','Values','Customs','Food','Dress'],hints:{}};
- w.kinds.klanguage={label:'Language',plural:'Languages',icon:'speech',color:'#6fc3d6',fields:['Spoken in','Script','Sounds','Sample phrase'],hints:{}};
+ w.kinds.kculture={label:'Culture',plural:'Cultures',icon:'mask',color:'#ff80ab',fields:['Homeland','Values','Customs','Food','Dress'],hints:{}};
+ w.kinds.klanguage={label:'Language',plural:'Languages',icon:'speech',color:'#4dd0e1',fields:['Spoken in','Script','Sounds','Sample phrase'],hints:{}};
  w.found={premise:'A drowned empire where debt is the only law.',tone:'Salt-stained and tense, with warmth between people who have nothing.',unusual:'The sea remembers, and a few can still ask it questions.'};
  const dock=add('kculture','Ashen Dockfolk','The harbor families of Port Ashen: superstitious, loyal, always owed something.',{Homeland:'[[Port Ashen]]',Values:'Paying debts, keeping secrets',Customs:'Lanterns in every window on the Night of Lanterns',Food:'Smoked eel, black bread'},'',['culture']);dock.nameStyle='coastal';
  const lang=add('klanguage','Old Varunic','The language of the drowned empire, now spoken only in prayers and curses.',{'Spoken in':'[[Old Varun]], once','Script':'Hooked runes'},'',['language']);

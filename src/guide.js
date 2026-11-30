@@ -28,7 +28,7 @@ VIEW.foundations=function(){
  mainPane.innerHTML=`<div class="wrap"><button class="backbtn" data-go="guide">‹ Guide</button><h2 class="v">World foundations</h2>
  <p class="lead">The big questions every world needs answered. Short answers are fine; you can come back any time. ${done} of ${FOUNDATIONS.length} answered.</p>
  <div class="bar" style="margin-bottom:16px"><i style="width:${done/FOUNDATIONS.length*100}%"></i></div>
- ${FOUNDATIONS.map(([k,q,h],i)=>`<label class="f box" style="display:block"><span style="color:var(--ink);font:600 17px var(--serif)">${i+1}. ${esc(q)}</span><small class="hint" style="margin:0 0 8px">${esc(h)}</small><textarea class="in" data-fq="${k}" style="min-height:70px">${esc(f[k]||'')}</textarea></label>`).join('')}
+ ${FOUNDATIONS.map(([k,q,h],i)=>`<label class="f box" style="display:block"><span style="color:var(--ink);font:600 17px var(--sans)">${i+1}. ${esc(q)}</span><small class="hint" style="margin:0 0 8px">${esc(h)}</small><textarea class="in" data-fq="${k}" style="min-height:70px">${esc(f[k]||'')}</textarea></label>`).join('')}
  <div class="row"><button class="btn pri" data-a="foundpage">Save as a page in the wiki</button><button class="btn" data-go="guide">Back to the guide</button></div></div>`;
  mainPane.oninput=ev=>{const k=ev.target.dataset.fq;if(!k)return;W().found[k]=ev.target.value;touch();clearTimeout(VIEW.foundations.t);VIEW.foundations.t=setTimeout(save,500)};
  leaving=()=>{mainPane.oninput=null;save()};
@@ -89,7 +89,7 @@ const PROMPTS={
 function promptsFor(type){const lab=norm(K(type).label);return PROMPTS[type]||PROMPTS[lab]||(lab.includes('magic')?PROMPTS.lore:lab.includes('relig')||lab.includes('deity')?PROMPTS.religion:PROMPTS.note)}
 ACT.prompt=()=>{const kind=ED.opts.kind==='scene'?'note':ED.opts.kind;const t=ED.ta.value;const qs=promptsFor(kind).filter(q=>!t.includes(q));if(!qs.length){toast('You have answered every question for this kind!');return}
  let q=qs[Math.floor(Math.random()*qs.length)];
- const show=()=>{dialog(`<h3>A question to think about</h3><p style="font:500 20px/1.4 var(--serif);color:var(--ink)">${esc(q)}</p><div class="row end"><button class="btn ghost" data-close>Close</button><button class="btn" id="pqN">Another</button><button class="btn pri" id="pqU">Answer it in the page</button></div>`);
+ const show=()=>{dialog(`<h3>A question to think about</h3><p style="font:500 20px/1.4 var(--sans);color:var(--ink)">${esc(q)}</p><div class="row end"><button class="btn ghost" data-close>Close</button><button class="btn" id="pqN">Another</button><button class="btn pri" id="pqU">Answer it in the page</button></div>`);
   $('pqN').onclick=()=>{const rest=qs.filter(x=>x!==q);if(rest.length)q=rest[Math.floor(Math.random()*rest.length)];show()};
   $('pqU').onclick=()=>{closeDlg();const v=ED.ta.value;const ins=(v&&!v.endsWith('\n')?'\n\n':v?'\n':'')+'## '+q+'\n';edSet(v+ins,(v+ins).length)}};show()};
 
@@ -114,10 +114,10 @@ VIEW.guide=function(r){
  if(r.a&&W().entries[r.a])return entryGuide(W().entries[r.a]);
  const h=worldHealth();const steps=nextSteps();const ai=aiCfg();
  mainPane.innerHTML=`<div class="wrap"><button class="backbtn" data-go="more">‹ More</button><h2 class="v">World guide</h2><p class="lead">Finds where your world is thin and helps you fill it in.</p>
- <div class="menu"><button class="card" data-go="health">${icon('shapes',24,'#8fd4c1')}<div class="grow"><b>${h.score}% filled out</b><span class="s">${h.weakest?'Thinnest area: '+esc(h.weakest):'See how complete each part is'}</span></div></button>
- <button class="card" data-go="foundations">${icon('spark2',24,'#e8c46a')}<div class="grow"><b>World foundations</b><span class="s">${FOUNDATIONS.filter(q=>(W().found[q[0]]||'').trim()).length} of ${FOUNDATIONS.length} big questions answered</span></div></button>
- <button class="card" data-go="gen">${icon('dice',24,'#d9a7a0')}<div class="grow"><b>Generators</b><span class="s">Settlements, characters, your own tables</span></div></button></div>
- <div class="box sec"><h3>Next steps</h3>${steps.map(s=>`<div class="step">${icon(s.icon,20,'#8fd4c1')}<div class="grow"><b>${esc(s.title)}</b><div class="note">${esc(s.text)}</div></div>${s.act.go?`<button class="btn sm" data-go="${esc(s.act.go)}">${esc(s.act.label)}</button>`:`<button class="btn sm" data-a="newkind" data-k="${esc(s.act.newk)}">${esc(s.act.label)}</button>`}</div>`).join('')||'<p class="note" style="margin:0">Your world looks well rounded. Try asking Claude below for fresh ideas.</p>'}</div>
+ <div class="menu"><button class="card" data-go="health">${icon('shapes',24,'#7ee0c3')}<div class="grow"><b>${h.score}% filled out</b><span class="s">${h.weakest?'Thinnest area: '+esc(h.weakest):'See how complete each part is'}</span></div></button>
+ <button class="card" data-go="foundations">${icon('spark2',24,'#ffd166')}<div class="grow"><b>World foundations</b><span class="s">${FOUNDATIONS.filter(q=>(W().found[q[0]]||'').trim()).length} of ${FOUNDATIONS.length} big questions answered</span></div></button>
+ <button class="card" data-go="gen">${icon('dice',24,'#ff8fab')}<div class="grow"><b>Generators</b><span class="s">Settlements, characters, your own tables</span></div></button></div>
+ <div class="box sec"><h3>Next steps</h3>${steps.map(s=>`<div class="step">${icon(s.icon,20,'#7ee0c3')}<div class="grow"><b>${esc(s.title)}</b><div class="note">${esc(s.text)}</div></div>${s.act.go?`<button class="btn sm" data-go="${esc(s.act.go)}">${esc(s.act.label)}</button>`:`<button class="btn sm" data-a="newkind" data-k="${esc(s.act.newk)}">${esc(s.act.label)}</button>`}</div>`).join('')||'<p class="note" style="margin:0">Your world looks well rounded. Try asking Claude below for fresh ideas.</p>'}</div>
  ${chatHTML(null)}</div>`;
  afterChat();
 };
@@ -144,12 +144,12 @@ function setChatLog(l){try{localStorage.setItem(chatKey(),JSON.stringify(l.slice
 let AIBUSY=false,CHAT_FOCUS=null;
 function chatHTML(focus){
  CHAT_FOCUS=focus?focus.id:null;const c=aiCfg();
- if(!c.key)return `<div class="box sec"><h3>${icon('spark2',18,'#8fd4c1')} Ask Claude</h3><p class="note" style="margin:0 0 10px">Chat with Claude about your world. It reads your entries, asks you questions, spots gaps and contradictions, and suggests new entries and details you can add with one tap. It needs a Claude API key from the Anthropic Console. API use is billed separately from a Claude subscription, usually a few cents per conversation.</p>
+ if(!c.key)return `<div class="box sec"><h3>${icon('spark2',18,'#7ee0c3')} Ask Claude</h3><p class="note" style="margin:0 0 10px">Chat with Claude about your world. It reads your entries, asks you questions, spots gaps and contradictions, and suggests new entries and details you can add with one tap. It needs a Claude API key from the Anthropic Console. API use is billed separately from a Claude subscription, usually a few cents per conversation.</p>
   <p class="note" style="margin:0 0 10px">Get a key at <a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a> (sign in, add billing, create a key), then paste it here. It stays on this device and is never synced or backed up.</p>
   <div class="row" style="flex-wrap:nowrap"><input class="in" id="aiKey" type="password" placeholder="sk-ant-…" autocomplete="off"><button class="btn pri" data-a="aikey">Save</button></div></div>`;
  const log=chatLog().filter(m=>!focus||m.focus===focus.id||!m.focus);
  const quick=focus?[`What's missing from ${focus.title}?`,`Interview me about ${focus.title}, one question at a time.`,`Give me three surprising ideas for ${focus.title} that fit my world.`,`Does anything about ${focus.title} contradict the rest of my world?`]:['What are the biggest gaps in my world?','Interview me to fill in my world, one question at a time.','Find contradictions or loose threads in my world.','Suggest three story hooks that use what I already have.'];
- return `<div class="box sec"><div class="row"><h3 class="grow" style="margin:0">${icon('spark2',18,'#8fd4c1')} Ask Claude${focus?' about '+esc(focus.title):''}</h3><button class="btn sm ghost" data-a="aisettings">Settings</button>${log.length?'<button class="btn sm ghost" data-a="aiclear">Clear</button>':''}</div>
+ return `<div class="box sec"><div class="row"><h3 class="grow" style="margin:0">${icon('spark2',18,'#7ee0c3')} Ask Claude${focus?' about '+esc(focus.title):''}</h3><button class="btn sm ghost" data-a="aisettings">Settings</button>${log.length?'<button class="btn sm ghost" data-a="aiclear">Clear</button>':''}</div>
  <div class="chat" id="chat">${log.map((m,i)=>msgHTML(m,i)).join('')}${AIBUSY?'<div class="msg a note">Thinking…</div>':''}</div>
  ${log.length?'':`<div class="chips wrapc">${quick.map(q=>`<button class="chip" data-a="aiquick" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
  <div class="row" style="flex-wrap:nowrap;margin-top:8px"><textarea class="in" id="aiIn" style="min-height:52px;height:52px" placeholder="Ask about your world…"></textarea><button class="btn pri" data-a="aisend"${AIBUSY?' disabled':''}>Send</button></div></div>`;
@@ -270,7 +270,7 @@ VIEW.gen=function(){
  ${genUi.tab==='tables'?tablesHTML():`
  <label class="f" style="max-width:360px"><span>From which culture, faction or region?</span><select class="in" id="gCult"><option value="">Anywhere</option>${styled.map(e=>`<option value="${e.id}"${genUi.culture===e.id?' selected':''}>${esc(e.title)}${e.nameStyle?' (has a name style)':''}</option>`).join('')}</select></label>
  <div class="box"><div class="art-head">${kindBox(r.type,44)}<div class="grow"><h3 style="font-size:22px;margin:0">${esc(r.title)}</h3><p class="note" style="margin:2px 0 0">${inline(r.summary)}</p></div></div>
- <dl class="facts">${Object.entries(r.fields).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${inline(v)}</dd></div>`).join('')}</dl><div class="body" style="font-size:16px">${md(r.body)}${r.secret?`<p class="note">${icon('lock',14,'#e8c46a')} Secret: ${esc(r.secret)}</p>`:''}</div></div>
+ <dl class="facts">${Object.entries(r.fields).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${inline(v)}</dd></div>`).join('')}</dl><div class="body" style="font-size:16px">${md(r.body)}${r.secret?`<p class="note">${icon('lock',14,'#ffd166')} Secret: ${esc(r.secret)}</p>`:''}</div></div>
  <div class="row"><button class="btn pri" data-a="groll">Roll again</button><button class="btn" data-a="gsave"${byTitle(r.title)?' disabled':''}>Add to my world</button><button class="btn ghost" data-a="gname">New name</button></div>`}</div>`;
  if($('gCult'))$('gCult').onchange=ev=>{genUi.culture=ev.target.value;genUi.res=null;route()};
 };
@@ -281,7 +281,7 @@ ACT.gsave=()=>{const r=genUi.res;const id=uid();W().entries[id]={id,type:r.type,
 function tablesHTML(){
  const ts=W().tables;
  return `<p class="note">Make your own roll tables: one result per line. Put another table's name in curly brackets, like {Weather}, to roll on it inside a result.</p>
- ${ts.map(t=>`<div class="box"><div class="row"><h3 class="grow" style="margin:0">${esc(t.name)}</h3><span class="note">${plural((t.rows||[]).length,'row')}</span><button class="btn sm" data-a="troll" data-id="${t.id}">Roll</button><button class="btn sm ghost" data-a="tedit" data-id="${t.id}">Edit</button></div><p id="tr-${t.id}" style="margin:8px 0 0;font:500 18px/1.4 var(--serif)"></p></div>`).join('')}
+ ${ts.map(t=>`<div class="box"><div class="row"><h3 class="grow" style="margin:0">${esc(t.name)}</h3><span class="note">${plural((t.rows||[]).length,'row')}</span><button class="btn sm" data-a="troll" data-id="${t.id}">Roll</button><button class="btn sm ghost" data-a="tedit" data-id="${t.id}">Edit</button></div><p id="tr-${t.id}" style="margin:8px 0 0;font:500 18px/1.4 var(--sans)"></p></div>`).join('')}
  <div class="row"><button class="btn pri" data-a="tedit" data-id="">+ New table</button>${ts.length?'':'<button class="btn ghost" data-a="texample">Add example tables</button>'}</div>`;
 }
 ACT.troll=el=>{const t=W().tables.find(x=>x.id===el.dataset.id);$('tr-'+t.id).innerHTML=inline(rollTable(t))||'<span class="note">This table is empty.</span>'};

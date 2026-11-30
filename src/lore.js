@@ -26,10 +26,10 @@ VIEW.tree=function(r){
  mainPane.innerHTML=`<div class="wrap"><button class="backbtn" data-open="${me.id}">‹ ${esc(me.title)}</button><h2 class="v">Family of ${esc(me.title)}</h2>
  <p class="lead">Built from relationships like “parent of”, “child of”, “married to” and “sibling of”. Dashed cards are spouses. Tap anyone to center the tree on them.</p>
  <div class="tree" id="tree"><svg id="treeLines" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible"></svg>${rows}</div>
- ${Object.keys(gens).length<2&&!SP(me.id).length?`<div class="empty">${icon('tree',40,'#e58a6b')}<h3>No family yet</h3>Edit ${esc(me.title)} and add relationships like “parent of” or “married to”.<br><br><button class="btn pri" data-a="edit" data-id="${me.id}">Edit ${esc(me.title)}</button></div>`:''}</div>`;
+ ${Object.keys(gens).length<2&&!SP(me.id).length?`<div class="empty">${icon('tree',40,'#ff8a65')}<h3>No family yet</h3>Edit ${esc(me.title)} and add relationships like “parent of” or “married to”.<br><br><button class="btn pri" data-a="edit" data-id="${me.id}">Edit ${esc(me.title)}</button></div>`:''}</div>`;
  requestAnimationFrame(()=>{const t=$('tree'),svg=$('treeLines');if(!t)return;const tr=t.getBoundingClientRect();let s='';
   const box=id=>{const el=t.querySelector(`[data-tid="${id}"]`);if(!el)return null;const r=el.getBoundingClientRect();return{x:r.left-tr.left+r.width/2+t.scrollLeft,top:r.top-tr.top,bot:r.bottom-tr.top}};
-  for(const g of Object.values(gens))for(const id of g)for(const p of P(id)){const a=box(id),b=box(p);if(a&&b)s+=`<path d="M${a.x} ${a.top}C${a.x} ${a.top-18},${b.x} ${b.bot+18},${b.x} ${b.bot}" fill="none" stroke="#6e6880" stroke-width="1.5"/>`}
+  for(const g of Object.values(gens))for(const id of g)for(const p of P(id)){const a=box(id),b=box(p);if(a&&b)s+=`<path d="M${a.x} ${a.top}C${a.x} ${a.top-18},${b.x} ${b.bot+18},${b.x} ${b.bot}" fill="none" stroke="#6b6c80" stroke-width="1.5"/>`}
   svg.innerHTML=s});
 };
 
@@ -42,14 +42,14 @@ VIEW.places=function(){
 };
 
 /* ---------- faction relations ---------- */
-const STANCES={ally:{label:'Allies',color:'#8fd4c1',sym:'♥'},trade:{label:'Trade partners',color:'#7fb7e0',sym:'⇄'},neutral:{label:'Neutral',color:'#a9a3b6',sym:'–'},rival:{label:'Rivals',color:'#e8c46a',sym:'≠'},war:{label:'At war',color:'#e3876f',sym:'⚔'}};
+const STANCES={ally:{label:'Allies',color:'#7ee0c3',sym:'♥'},trade:{label:'Trade partners',color:'#64b5f6',sym:'⇄'},neutral:{label:'Neutral',color:'#a0a3b1',sym:'–'},rival:{label:'Rivals',color:'#ffd166',sym:'≠'},war:{label:'At war',color:'#ff8a73',sym:'⚔'}};
 const STANCE_ORDER=['','ally','trade','neutral','rival','war'];
 const stanceKey=(a,b)=>[a,b].sort().join('|');
 VIEW.factions=function(){
  const fs=entries().filter(e=>e.type==='faction').sort((a,b)=>a.title.localeCompare(b.title));const st=W().stances;
  mainPane.innerHTML=`${atlasTabs('factions')}<p class="lead">How every faction feels about every other. Tap a square to change it. These also show on faction pages and in the relationship web.</p>
  <div class="chips wrapc">${Object.values(STANCES).map(s=>`<span class="chip"><i style="background:${s.color}"></i>${s.sym} ${s.label}</span>`).join('')}</div>
- ${fs.length>1?`<div class="scroll" style="overflow-x:auto"><table class="grid"><tr><th></th>${fs.map(f=>`<th>${esc(f.title)}</th>`).join('')}</tr>${fs.map(a=>`<tr><th style="text-align:left">${esc(a.title)}</th>${fs.map(b=>{if(a.id===b.id)return'<td style="background:var(--panel2)"></td>';const v=st[stanceKey(a.id,b.id)]||'';const s=STANCES[v];return `<td style="background:${s?s.color+'33':'transparent'}"><button data-a="stance" data-x="${a.id}" data-y="${b.id}" title="${esc(a.title+' & '+b.title+': '+(s?s.label:'unknown'))}" style="color:${s?s.color:'var(--mute)'}">${s?s.sym:'·'}</button></td>`}).join('')}</tr>`).join('')}</table></div>`:`<div class="empty">${icon('faction',40,'#c49be6')}<h3>Needs two factions</h3>Add factions to your world to map how they get along.</div>`}</div>`;
+ ${fs.length>1?`<div class="scroll" style="overflow-x:auto"><table class="grid"><tr><th></th>${fs.map(f=>`<th>${esc(f.title)}</th>`).join('')}</tr>${fs.map(a=>`<tr><th style="text-align:left">${esc(a.title)}</th>${fs.map(b=>{if(a.id===b.id)return'<td style="background:var(--panel2)"></td>';const v=st[stanceKey(a.id,b.id)]||'';const s=STANCES[v];return `<td style="background:${s?s.color+'33':'transparent'}"><button data-a="stance" data-x="${a.id}" data-y="${b.id}" title="${esc(a.title+' & '+b.title+': '+(s?s.label:'unknown'))}" style="color:${s?s.color:'var(--mute)'}">${s?s.sym:'·'}</button></td>`}).join('')}</tr>`).join('')}</table></div>`:`<div class="empty">${icon('faction',40,'#b388ff')}<h3>Needs two factions</h3>Add factions to your world to map how they get along.</div>`}</div>`;
 };
 ACT.stance=el=>{const k=stanceKey(el.dataset.x,el.dataset.y);const w=W();const cur=w.stances[k]||'';const nx=STANCE_ORDER[(STANCE_ORDER.indexOf(cur)+1)%STANCE_ORDER.length];if(nx)w.stances[k]=nx;else delete w.stances[k];touch();save();route()};
 
@@ -63,6 +63,6 @@ VIEW.secrets=function(){
  mainPane.innerHTML=`<div class="wrap"><button class="backbtn" data-go="more">‹ More</button><h2 class="v">Secrets</h2><p class="lead">Every secret in your world and who knows it. Add secrets from the editor of any entry.</p>
  <div class="chips wrapc"><button class="chip${!secUi.who?' on':''}" data-a="secwho" data-k="">Everyone</button>${people.map(p=>`<button class="chip${secUi.who===p.id?' on':''}" data-a="secwho" data-k="${p.id}"><i style="background:${K(p.type).color}"></i>${esc(p.title)}</button>`).join('')}</div>
  ${who?`<p class="note">${esc(who.title)} knows ${plural(list.length,'secret')} and doesn't know ${plural(all.length-list.length,'other')}.</p>`:''}
- <div class="box">${list.map(x=>`<div class="step">${icon('lock',18,'#e8c46a')}<div class="grow"><div>${inline(x.s.text)}</div><div class="row" style="margin-top:6px"><span class="note">About</span>${mini(x.e)}<span class="note">Known by</span>${(x.s.knownBy||[]).map(miniId).join('')||'<span class="note">nobody</span>'}</div></div></div>`).join('')||'<p class="note" style="margin:0">No secrets yet. Open any entry, tap Edit, and add one under “Secrets”.</p>'}</div></div>`;
+ <div class="box">${list.map(x=>`<div class="step">${icon('lock',18,'#ffd166')}<div class="grow"><div>${inline(x.s.text)}</div><div class="row" style="margin-top:6px"><span class="note">About</span>${mini(x.e)}<span class="note">Known by</span>${(x.s.knownBy||[]).map(miniId).join('')||'<span class="note">nobody</span>'}</div></div></div>`).join('')||'<p class="note" style="margin:0">No secrets yet. Open any entry, tap Edit, and add one under “Secrets”.</p>'}</div></div>`;
 };
 ACT.secwho=el=>{secUi.who=el.dataset.k;route()};

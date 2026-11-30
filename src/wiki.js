@@ -12,22 +12,23 @@ VIEW.list=function(){
  let items=all.filter(e=>(ui.type==='all'||(ui.type==='fav'?e.fav:ui.type==='inbox'?(e.tags||[]).includes('inbox'):e.type===ui.type))&&(!q||[e.title,e.summary,e.body,(e.tags||[]).join(' '),...Object.values(e.fields||{})].join(' ').toLowerCase().includes(q)));
  items.sort(ui.sort==='az'?(a,b)=>a.title.localeCompare(b.title):(a,b)=>b.updated-a.updated);
  const cur=parse().a;
- const chips=`<button class="chip${ui.type==='all'?' on':''}" data-a="ltype" data-k="all">All ${all.length}</button>`+(inbox?`<button class="chip${ui.type==='inbox'?' on':''}" data-a="ltype" data-k="inbox">${icon('bulb',15,'#e8c46a')} Ideas to sort ${inbox}</button>`:'')+(favs?`<button class="chip${ui.type==='fav'?' on':''}" data-a="ltype" data-k="fav"><span style="color:var(--gold)">★</span> Starred ${favs}</button>`:'')+
-  Object.entries(ks).filter(([k])=>counts[k]).map(([k,t])=>`<button class="chip${ui.type===k?' on':''}" data-a="ltype" data-k="${k}"><i style="background:${t.color}"></i>${esc(t.plural)} ${counts[k]}</button>`).join('')+
+ const chips=`<button class="chip${ui.type==='all'?' on':''}" data-a="ltype" data-k="all">All ${all.length}</button>`+(inbox?`<button class="chip${ui.type==='inbox'?' on':''}" data-a="ltype" data-k="inbox">${icon('bulb',15,'#ffd166')} Ideas to sort ${inbox}</button>`:'')+(favs?`<button class="chip${ui.type==='fav'?' on':''}" data-a="ltype" data-k="fav"><span style="color:var(--gold)">★</span> Starred ${favs}</button>`:'')+
+  Object.entries(ks).filter(([k])=>counts[k]).map(([k,t])=>`<button class="chip${ui.type===k?' on':''}" data-a="ltype" data-k="${k}" style="--c:${t.color}"><i style="background:${t.color}"></i>${esc(t.plural)} ${counts[k]}</button>`).join('')+
   Object.keys(counts).filter(k=>!ks[k]).map(k=>`<button class="chip${ui.type===k?' on':''}" data-a="ltype" data-k="${esc(k)}">Other ${counts[k]}</button>`).join('');
  const recent=(S.ui.recent[S.current]||[]).map(id=>W().entries[id]).filter(Boolean).slice(0,8);
  const keep=document.activeElement&&document.activeElement.id==='q';
- listPane.innerHTML=`<div class="search">${icon('search',18,'#9c95ab')}<input id="q" type="search" placeholder="Search your world" value="${esc(ui.q)}" autocomplete="off"></div>
+ listPane.innerHTML=`<div class="search">${icon('search',18,'#9899aa')}<input id="q" type="search" placeholder="Search your world" value="${esc(ui.q)}" autocomplete="off"></div>
  <div class="chips">${chips}</div>
  ${!q&&ui.type==='all'&&recent.length>1?`<div class="listhead"><span>Recently viewed</span></div><div class="chips">${recent.map(e=>`<button class="chip" data-open="${e.id}"><i style="background:${K(e.type).color}"></i>${esc(e.title)}</button>`).join('')}</div>`:''}
  <div class="listhead"><span>${plural(items.length,'entry','entries')}</span><button data-a="sort">${ui.sort==='az'?'A to Z':'Recently edited'} ⇅</button></div>
- ${items.map(e=>`<button class="card${e.id===cur?' sel':''}" data-open="${e.id}">${icBox(e)}<div class="grow"><b>${e.fav?'<span style="color:var(--gold)">★</span> ':''}${esc(e.title)}</b><span class="s">${esc(e.summary||plain(e.body).slice(0,120)||'No summary yet')}</span><em>${esc(K(e.type).label)} · ${ago(e.updated)}</em></div></button>`).join('')||
-  (all.length?`<div class="empty">Nothing matches${ui.q?` “${esc(ui.q)}”`:''}.<br><br>${ui.q?`<button class="btn" data-a="newt" data-t="${esc(ui.q)}">Create “${esc(ui.q)}”</button>`:''}</div>`:`<div class="empty">${icon('lore',40,'#8fd4c1')}<h3>An empty world</h3>Start with a character, a place, or a single idea, or let the guide ask you questions.<br><br><button class="btn pri" data-a="newt" data-t="">Write the first entry</button> <button class="btn" data-go="foundations">Answer the big questions</button></div>`)}`;
+ ${items.map(e=>`<button class="card${e.id===cur?' sel':''}" data-open="${e.id}">${icBox(e)}<div class="grow"><b>${e.fav?'<span style="color:var(--gold)">★</span> ':''}${esc(e.title)}</b><span class="s">${esc(e.summary||plain(e.body).slice(0,120)||'No summary yet')}</span><em><span style="color:${K(e.type).color}">${esc(K(e.type).label)}</span> · ${ago(e.updated)}</em></div></button>`).join('')||
+  (all.length?`<div class="empty">Nothing matches${ui.q?` “${esc(ui.q)}”`:''}.<br><br>${ui.q?`<button class="btn" data-a="newt" data-t="${esc(ui.q)}">Create “${esc(ui.q)}”</button>`:''}</div>`:`<div class="empty">${icon('lore',40,'#7ee0c3')}<h3>An empty world</h3>Start with a character, a place, or a single idea, or let the guide ask you questions.<br><br><button class="btn pri" data-a="newt" data-t="">Write the first entry</button> <button class="btn" data-go="foundations">Answer the big questions</button></div>`)}`;
  if(keep){const i=$('q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
  hydrate(listPane);
 };
 listPane.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;VIEW.list()}});
 ACT.ltype=el=>{ui.type=el.dataset.k;VIEW.list()};
+ACT.ltype2=el=>{ui.type=el.dataset.k;VIEW.list();listPane.scrollTop=0};
 ACT.sort=()=>{ui.sort=ui.sort==='az'?'recent':'az';S.ui.sort=ui.sort;save();VIEW.list()};
 ACT.newt=el=>go('new/'+encodeURIComponent(el.dataset.t||''));
 
@@ -35,14 +36,16 @@ VIEW.welcome=function(){
  const w=W(),all=entries();
  const recent=[...all].sort((a,b)=>b.updated-a.updated).slice(0,6);const favs=all.filter(e=>e.fav);
  const issues=checkWorld().filter(i=>i.sev==='w').length;const rev=(w.review||[]).filter(r=>w.entries[r.id]&&w.entries[r.because]);
- const h=worldHealth();
+ const h=worldHealth();const counts={};for(const e of all)counts[e.type]=(counts[e.type]||0)+1;const ks=kinds();
+ const tiles=Object.entries(ks).filter(([k])=>counts[k]).map(([k,t])=>`<button class="stile" style="--c:${t.color}" data-a="ltype2" data-k="${k}">${icon(t.icon,20)}<b>${counts[k]}</b><span>${esc(counts[k]===1?t.label:t.plural)}</span></button>`).join('');
  mainPane.innerHTML=`<div class="wrap"><h2 class="v">${esc(w.name)}</h2><p class="lead">${esc(w.desc||'Your world bible. Pick an entry, or start a new one.')}</p>
+ ${tiles?`<div class="stiles">${tiles}</div>`:''}
  ${rev.length?`<div class="banner"><span class="grow">${plural(new Set(rev.map(r=>r.id)).size,'entry','entries')} may need a look after recent changes.</span><button class="btn sm" data-go="check">See them</button></div>`:''}
  <div class="menu">
-  <button class="card" data-go="guide">${icon('spark2',24,'#8fd4c1')}<div class="grow"><b>World guide</b><span class="s">${h.score}% filled out · ${esc(h.weakest?'thinnest: '+h.weakest:'start with the big questions')}</span></div></button>
-  <button class="card" data-go="write">${icon('story',22,'#d9a7a0')}<div class="grow"><b>Write</b><span class="s">${S.ui.daily[today()]||0} of ${S.ui.goal} words today</span></div></button>
-  <button class="card" data-go="web">${icon('web',22,'#8fd4c1')}<div class="grow"><b>Relationship web</b><span class="s">See how everything connects</span></div></button>
-  <button class="card" data-go="check">${icon('check',22,issues?'#e3876f':'#8fd4c1')}<div class="grow"><b>Continuity check</b><span class="s">${issues?plural(issues,'thing')+' to look at':'No problems found'}</span></div></button>
+  <button class="card" data-go="guide">${icon('spark2',24,'#7ee0c3')}<div class="grow"><b>World guide</b><span class="s">${h.score}% filled out · ${esc(h.weakest?'thinnest: '+h.weakest:'start with the big questions')}</span></div></button>
+  <button class="card" data-go="write">${icon('story',22,'#ff8fab')}<div class="grow"><b>Write</b><span class="s">${S.ui.daily[today()]||0} of ${S.ui.goal} words today</span></div></button>
+  <button class="card" data-go="web">${icon('web',22,'#7ee0c3')}<div class="grow"><b>Relationship web</b><span class="s">See how everything connects</span></div></button>
+  <button class="card" data-go="check">${icon('check',22,issues?'#ff8a73':'#7ee0c3')}<div class="grow"><b>Continuity check</b><span class="s">${issues?plural(issues,'thing')+' to look at':'No problems found'}</span></div></button>
  </div>
  ${favs.length?`<div class="sec"><h4>Starred</h4>${favs.map(mini).join('')}</div>`:''}
  ${recent.length?`<div class="sec"><h4>Recently edited</h4>${recent.map(mini).join('')}</div>`:''}
@@ -88,30 +91,30 @@ VIEW.e=function(r){
  ${cr.length?`<div class="crumbs">${cr.map(c=>`<button class="tag" data-open="${c.id}">${esc(c.title)}</button>`).join('<span class="note">›</span>')}<span class="note">›</span></div>`:''}
  ${rev.length?`<div class="banner"><span class="grow">Since this was written you changed ${rev.map(x=>miniId(x.because)).join('')}. Does anything here need updating?</span><button class="btn sm" data-a="edit" data-id="${e.id}">Edit</button><button class="btn sm ghost" data-a="reviewed" data-id="${e.id}">It's fine</button></div>`:''}
  ${(e.tags||[]).includes('inbox')?`<div class="banner"><span class="grow">This is a quick idea. What kind of entry should it become?</span><button class="btn sm" data-a="sortidea" data-id="${e.id}">Sort it</button></div>`:''}
- <div class="hero${imgs.length?' has':''}"><div>
+ <div class="hero${imgs.length?' has':''}" style="--kc:${k.color}"><div>
   <div class="art-head">${kindBox(e.type,52)}<div class="grow"><div class="kind">${esc(k.label)}${ag?` · ${ag.dead?'died aged '+ag.age:'age '+ag.age}`:''}</div><h1 class="t">${esc(e.title)}</h1>${e.summary?`<p class="sum">${inline(e.summary)}</p>`:''}</div></div>
   <div class="row"><button class="btn" data-a="edit" data-id="${e.id}">${icon('story',18)}Edit</button><button class="btn ghost star${e.fav?' on':''}" data-a="fav" data-id="${e.id}">${icon('star',18)}${e.fav?'Starred':'Star'}</button>
    ${e.type==='story'?`<button class="btn ghost" data-go="story/${e.id}">Open in Write</button>`:''}<button class="btn ghost" data-go="web/${e.id}">${icon('web',18)}Web</button>${hasFamily(e)?`<button class="btn ghost" data-go="tree/${e.id}">${icon('tree',18)}Family</button>`:''}
    <span class="spacer"></span><button class="ibtn" data-a="emore" data-id="${e.id}" aria-label="More">${icon('dots',20)}</button></div>
-  ${facts.length?`<dl class="facts">${facts.map(([kk,v])=>{const d=DATE_FIELD.test(kk)&&parseDate(v);const era=d&&d.era;const other=d?(w.cal.eras||[]).filter(x=>x!==era&&x.abbr).map(x=>inEra(d.abs,x)+' '+x.abbr).slice(0,2).join(' · '):'';return `<div><dt>${esc(kk)}</dt><dd>${inline(v)}${era?` <small>· ${esc(era.name)}</small>`:''}${other?`<br><small>= ${esc(other)}</small>`:''}</dd></div>`}).join('')}</dl>`:''}
+  ${facts.length?`<dl class="facts">${facts.map(([kk,v])=>{const d=DATE_FIELD.test(kk)&&parseDate(v);const era=d&&d.era;const other=d?(w.cal.eras||[]).filter(x=>x!==era&&x.abbr&&inEra(d.abs,x)>0).map(x=>inEra(d.abs,x)+' '+x.abbr).slice(0,2).join(' · '):'';return `<div><dt>${esc(kk)}</dt><dd>${inline(v)}${era?`<small style="display:block">${esc(era.name)}</small>`:''}${other?`<small style="display:block">= ${esc(other)}</small>`:''}</dd></div>`}).join('')}</dl>`:''}
  </div>${imgs.length?`<button class="portrait" data-a="viewimg" data-img="${esc(imgs[0])}"><img data-asset="${esc(imgs[0])}" alt="Picture of ${esc(e.title)}"></button>`:''}</div>
  ${imgs.length>1?`<div class="gallery">${imgs.slice(1).map(i=>`<button data-a="viewimg" data-img="${esc(i)}"><img data-asset="${esc(i)}" alt=""></button>`).join('')}</div>`:''}
  ${(e.tags||[]).filter(t=>t!=='inbox').length?`<div class="tags">${e.tags.filter(t=>t!=='inbox').map(g=>`<button class="tag" data-a="tag" data-t="${esc(g)}">#${esc(g)}</button>`).join('')}</div>`:''}
  ${relsOut.length||relsIn.length?`<div class="sec box"><h4 style="margin:0 0 4px">Relationships</h4>${relsOut.map(x=>`<div class="rel"><span class="lab">${esc(e.title)} · ${esc(x.label||'linked to')}</span>${miniId(x.to)}</div>`).join('')}${relsIn.map(x=>`<div class="rel">${mini(x.from)}<span class="lab">${esc(x.label||'linked to')} · ${esc(e.title)}</span></div>`).join('')}</div>`:''}
  ${accts.length?`<div class="chips wrapc" style="margin-top:16px"><button class="chip${sel===0?' on':''}" data-a="acct" data-id="${e.id}" data-i="0">${icon('check',14)} What really happened</button>${accts.map((a,i)=>`<button class="chip${sel===i+1?' on':''}" data-a="acct" data-id="${e.id}" data-i="${i+1}">${icon('speech',14)} ${esc(plain(a.source)||'Another version')}</button>`).join('')}</div>`:''}
  ${sel>0?`<div class="body account"><p class="note">As told by ${inline(accts[sel-1].source||'someone')}:</p>${md(accts[sel-1].text)}</div>`:`<div class="body">${md(e.body)||'<p class="note">Nothing written yet. Tap Edit to start.</p>'}</div>`}
- ${(e.secrets||[]).length?`<details class="sec box secret"><summary><b>${icon('lock',16,'#e8c46a')} ${plural(e.secrets.length,'secret')}</b> <span class="note">tap to reveal</span></summary>${e.secrets.map(s=>`<div class="rel" style="display:block"><div>${inline(s.text)}</div><div class="note" style="margin-top:4px">${(s.knownBy||[]).length?'Known by '+s.knownBy.map(miniId).join(''):'Nobody knows yet.'}</div></div>`).join('')}</details>`:''}
- ${knows.length?`<div class="sec"><h4>Knows these secrets</h4>${knows.map(x=>`<button class="mini" data-open="${x.about.id}">${icon('lock',14,'#e8c46a')}${esc(plain(x.s.text).slice(0,70))} <small>${esc(x.about.title)}</small></button>`).join('')}</div>`:''}
+ ${(e.secrets||[]).length?`<details class="sec box secret"><summary><b>${icon('lock',16,'#ffd166')} ${plural(e.secrets.length,'secret')}</b> <span class="note">tap to reveal</span></summary>${e.secrets.map(s=>`<div class="rel" style="display:block"><div>${inline(s.text)}</div><div class="note" style="margin-top:4px">${(s.knownBy||[]).length?'Known by '+s.knownBy.map(miniId).join(''):'Nobody knows yet.'}</div></div>`).join('')}</details>`:''}
+ ${knows.length?`<div class="sec"><h4>Knows these secrets</h4>${knows.map(x=>`<button class="mini" data-open="${x.about.id}">${icon('lock',14,'#ffd166')}${esc(plain(x.s.text).slice(0,70))} <small>${esc(x.about.title)}</small></button>`).join('')}</div>`:''}
  ${(e.titles||[]).length?`<div class="sec box"><h3>Titles and succession</h3>${e.titles.map(t=>`<div style="margin-bottom:10px"><b>${esc(t.name)}</b>${(t.holders||[]).length?`<ol class="succ">${t.holders.map(h=>{const p=w.entries[h.who];const a=parseDate(h.from),b=parseDate(h.to);return `<li>${p?mini(p):esc(h.who||'?')} <span class="note">${esc(h.from||'?')} – ${esc(h.to||'now')}${a&&b?' · '+plural(Math.round(b.abs-a.abs),'year'):''}</span></li>`}).join('')}</ol>`:'<p class="note">No holders yet.</p>'}</div>`).join('')}</div>`:''}
- ${held.length?`<div class="sec"><h4>Titles held</h4>${held.map(x=>`<button class="mini" data-open="${x.of.id}">${icon('crown',14,'#e8c46a')}${esc(x.t.name)} <small>${esc(x.h.from||'?')} – ${esc(x.h.to||'now')}</small></button>`).join('')}</div>`:''}
- ${(e.pop||[]).length?`<div class="sec box"><h3>Who lives here</h3><div class="popbar">${e.pop.map((p,i)=>`<i style="width:${Math.max(2,+p.pct||0)}%;background:${p.who&&w.entries[p.who]?K(w.entries[p.who].type).color:SWATCHES[(i*4)%SWATCHES.length]}"></i>`).join('')}</div>${e.pop.map((p,i)=>`<div class="rel"><i class="dot" style="background:${p.who&&w.entries[p.who]?K(w.entries[p.who].type).color:SWATCHES[(i*4)%SWATCHES.length]}"></i>${p.who&&w.entries[p.who]?mini(w.entries[p.who]):esc(p.label||'?')}<span class="note">${esc(p.pct||'?')}%</span></div>`).join('')}</div>`:''}
+ ${held.length?`<div class="sec"><h4>Titles held</h4>${held.map(x=>`<button class="mini" data-open="${x.of.id}">${icon('crown',14,'#ffd166')}${esc(x.t.name)} <small>${esc(x.h.from||'?')} – ${esc(x.h.to||'now')}</small></button>`).join('')}</div>`:''}
+ ${(e.pop||[]).length?`<div class="sec box"><h3>Who lives here</h3><div class="popbar">${e.pop.map((p,i)=>`<i style="width:${Math.max(2,+p.pct||0)}%;background:${p.who&&w.entries[p.who]?K(w.entries[p.who].type).color:SWATCHES[(i*4)%SWATCHES.length]}"></i>`).join('')}</div>${e.pop.map((p,i)=>`<div class="rel">${p.who&&w.entries[p.who]?mini(w.entries[p.who]):`<span class="mini"><i class="dot" style="background:${SWATCHES[(i*4)%SWATCHES.length]}"></i>${esc(p.label||'?')}</span>`}<span class="note">${esc(p.pct||'?')}%</span></div>`).join('')}</div>`:''}
  ${stances.length?`<div class="sec"><h4>Stances</h4>${stances.map(x=>`<span class="mini"><i class="dot" style="background:${STANCES[x.v].color}"></i>${esc(STANCES[x.v].label)} ${mini(x.other)}</span>`).join('')} <button class="btn sm ghost" data-go="factions">All factions</button></div>`:''}
  ${isLanguage(e)?dictionaryHTML(e):''}
  ${e.type==='story'?storySummary(e):''}
  ${kids.length?`<div class="sec"><h4>Inside ${esc(e.title)}</h4>${kids.map(mini).join('')}</div>`:''}
- ${own.length?`<div class="sec"><h4>Maps of ${esc(e.title)}</h4>${own.map(m=>`<button class="mini" data-go="map/${m.id}">${icon('map',16,'#7fb7e0')}${esc(m.name)}</button>`).join('')}</div>`:''}
+ ${own.length?`<div class="sec"><h4>Maps of ${esc(e.title)}</h4>${own.map(m=>`<button class="mini" data-go="map/${m.id}">${icon('map',16,'#64b5f6')}${esc(m.name)}</button>`).join('')}</div>`:''}
  ${scenes.length?`<div class="sec"><h4>Appears in ${plural(scenes.length,'scene')}</h4>${scenes.map(({st,ch,sc})=>`<button class="mini" data-go="scene/${st.id}/${sc.id}">${esc(sc.title)} <small>${esc(st.title)} · ${esc(ch.title)}</small></button>`).join('')}</div>`:''}
- ${onMaps.length?`<div class="sec"><h4>On maps</h4>${onMaps.map(({m,p})=>`<button class="mini" data-go="map/${m.id}/${p.id}">${icon('map',16,'#7fb7e0')}${esc(m.name)}</button>`).join('')}</div>`:''}
+ ${onMaps.length?`<div class="sec"><h4>On maps</h4>${onMaps.map(({m,p})=>`<button class="mini" data-go="map/${m.id}/${p.id}">${icon('map',16,'#64b5f6')}${esc(m.name)}</button>`).join('')}</div>`:''}
  ${out.length?`<div class="sec"><h4>Links to</h4>${out.map(mini).join('')}</div>`:''}
  <div class="sec"><h4>Mentioned in</h4>${back.length?back.map(mini).join(''):'<span class="note">No other entry links here yet.</span>'}</div>
  <p class="note sec">Last edited ${ago(e.updated)} · <button class="tag" data-a="history" data-id="${e.id}">Older versions</button></p></div>`;
@@ -132,8 +135,8 @@ ACT.emore=el=>{
  <button class="card" data-a="history" data-id="${e.id}">${icon('clock',22)}<div class="grow"><b>Older versions</b><span class="s">See and restore earlier copies</span></div></button>
  <button class="card" data-a="dup" data-id="${e.id}">${icon('note',22)}<div class="grow"><b>Duplicate</b><span class="s">Make a copy to use as a starting point</span></div></button>
  <button class="card" data-a="copylink" data-id="${e.id}">${icon('lore',22)}<div class="grow"><b>Copy as link</b><span class="s">Copies [[${esc(e.title)}]]</span></div></button>
- <button class="card" data-go="guide/${e.id}">${icon('spark2',22,'#8fd4c1')}<div class="grow"><b>Help me fill this out</b><span class="s">Questions and ideas for this entry</span></div></button>
- <button class="card" data-a="del" data-id="${e.id}">${icon('note',22,'#e3876f')}<div class="grow"><b style="color:var(--warn)">Delete</b><span class="s">You can undo right after</span></div></button></div>
+ <button class="card" data-go="guide/${e.id}">${icon('spark2',22,'#7ee0c3')}<div class="grow"><b>Help me fill this out</b><span class="s">Questions and ideas for this entry</span></div></button>
+ <button class="card" data-a="del" data-id="${e.id}">${icon('note',22,'#ff8a73')}<div class="grow"><b style="color:var(--warn)">Delete</b><span class="s">You can undo right after</span></div></button></div>
  <div class="row end"><button class="btn ghost" data-close>Close</button></div>`);
 };
 ACT.copylink=el=>{closeDlg();copyText('[['+W().entries[el.dataset.id].title+']]')};
@@ -203,7 +206,7 @@ VIEW.edit=function(r){
  <h2 class="v nofocus">${isNew?'New entry':'Edit '+esc(src.title)}</h2>
  ${hasDraft?`<div class="banner nofocus"><span class="grow">You have unsaved changes from ${ago(dr.t)}.</span><button class="btn sm" data-a="draftuse">Restore them</button><button class="btn sm ghost" data-a="draftdrop">Discard</button></div>`:''}
  <form id="ed" autocomplete="off">
-  <div class="nofocus"><span class="flab">Kind</span><div class="chips" id="kinds">${Object.entries(ks).map(([kk,t])=>`<button type="button" class="chip${kk===e.type?' on':''}" data-a="kind" data-k="${kk}"><i style="background:${t.color}"></i>${esc(t.label)}</button>`).join('')}<button type="button" class="chip" data-go="kinds">+ Your own kind</button></div>
+  <div class="nofocus"><span class="flab">Kind</span><div class="chips" id="kinds">${Object.entries(ks).map(([kk,t])=>`<button type="button" class="chip${kk===e.type?' on':''}" data-a="kind" data-k="${kk}" style="--c:${t.color}"><i style="background:${t.color}"></i>${esc(t.label)}</button>`).join('')}<button type="button" class="chip" data-go="kinds">+ Your own kind</button></div>
   <label class="f"><span>Name</span><div class="row" style="flex-wrap:nowrap"><input class="in" name="title" required value="${esc(e.title)}" placeholder="What is it called?"><button type="button" class="btn" data-a="suggestname" title="Suggest a name" aria-label="Suggest a name">${icon('dice',20)}</button></div></label>
   <label class="f"><span>One-line summary</span><input class="in" name="summary" value="${esc(e.summary)}" placeholder="Who or what is this, in a sentence?"><small class="hint">The first thing you'd tell someone about it. Shows in lists and previews.</small></label>
   <div class="grid2" id="fields"></div>

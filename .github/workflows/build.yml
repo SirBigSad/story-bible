@@ -117,10 +117,10 @@ jobs:
               @Override
               protected void onCreate(Bundle state) {
                   super.onCreate(state);
-                  getWindow().setStatusBarColor(0xFF14131A);
-                  getWindow().setNavigationBarColor(0xFF1C1A24);
+                  getWindow().setStatusBarColor(0xFF0E0F14);
+                  getWindow().setNavigationBarColor(0xFF13141B);
                   web = new WebView(this);
-                  web.setBackgroundColor(0xFF14131A);
+                  web.setBackgroundColor(0xFF0E0F14);
                   WebSettings s = web.getSettings();
                   s.setJavaScriptEnabled(true);
                   s.setDomStorageEnabled(true);

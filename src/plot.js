@@ -16,8 +16,8 @@ function openNotes(st){const out=[];for(const ch of st.chapters||[])for(const sc
 function storyExtrasHTML(e){
  const cast=castOf(e),notes=openNotes(e);
  return `<div class="menu" style="margin-top:12px">
- <button class="card" data-go="revise/${e.id}">${icon('check',22,notes.length?'#e8c46a':'#8fd4c1')}<div class="grow"><b>Revision list</b><span class="s">${notes.length?plural(notes.length,'note')+' to deal with':'No open notes'}</span></div></button>
- <button class="card" data-go="board/${e.id}">${icon('board',22,'#d9a7a0')}<div class="grow"><b>Structure</b><span class="s">${e.structure?esc(STRUCTURES[e.structure].name):'Pick a story shape'}</span></div></button></div>
+ <button class="card" data-go="revise/${e.id}">${icon('check',22,notes.length?'#ffd166':'#7ee0c3')}<div class="grow"><b>Revision list</b><span class="s">${notes.length?plural(notes.length,'note')+' to deal with':'No open notes'}</span></div></button>
+ <button class="card" data-go="board/${e.id}">${icon('board',22,'#ff8fab')}<div class="grow"><b>Structure</b><span class="s">${e.structure?esc(STRUCTURES[e.structure].name):'Pick a story shape'}</span></div></button></div>
  ${cast.length?`<div class="sec"><h4>Character arcs</h4>${cast.map(c=>`<button class="mini" data-go="arc/${e.id}/${c.id}"><i class="dot" style="background:${K(c.type).color}"></i>${esc(c.title)}${(e.arcs||{})[c.id]&&e.arcs[c.id].want?' ✓':''}</button>`).join('')}</div>`:''}`;
 }
 
@@ -54,7 +54,7 @@ VIEW.arc=function(r){
  const F=[['want','What they want','The goal they chase on the surface.'],['need','What they really need','What would actually fix their life. Often the opposite of the want.'],['fear','What they fear','The thing they avoid at all costs.'],['lie','The lie they believe','The wrong idea about the world or themselves.'],['start','Who they are at the start',''],['end','Who they are at the end','']];
  mainPane.innerHTML=`<div class="wrap"><button class="backbtn" data-go="story/${st.id}">‹ ${esc(st.title)}</button><div class="art-head">${icBox(c,52)}<div class="grow"><div class="kind">Character arc in ${esc(st.title)}</div><h1 class="t">${esc(c.title)}</h1></div></div>
  <div class="box">${F.map(([k,l,h])=>`<label class="f"><span>${l}</span><textarea class="in" data-arcf="${k}" style="min-height:60px">${esc(a[k]||'')}</textarea>${h?`<small class="hint">${h}</small>`:''}</label>`).join('')}</div>
- <h3 style="font:600 18px var(--serif)">Scene by scene</h3>
+ <h3 style="font:600 18px var(--sans)">Scene by scene</h3>
  ${list.map(x=>`<div class="step"><span class="note" style="width:2.5em">#${x.i}</span><div class="grow"><button class="tag" data-go="scene/${st.id}/${x.sc.id}">${esc(x.ch.title)} · ${esc(x.sc.title)}</button><input class="in" data-arcs="${x.sc.id}" value="${esc((x.sc.arcNotes||{})[c.id]||'')}" placeholder="How does ${esc(c.title)} change here?" style="margin-top:6px"></div></div>`).join('')||'<p class="note">Add this character to scenes to see their path through the story.</p>'}</div>`;
  mainPane.oninput=ev=>{const d=ev.target.dataset;if(d.arcf){st.arcs[c.id]={...(st.arcs[c.id]||{}),[d.arcf]:ev.target.value};st.updated=now();clearTimeout(VIEW.arc.t);VIEW.arc.t=setTimeout(save,500)}if(d.arcs){const f=findScene(st,d.arcs);f.sc.arcNotes=f.sc.arcNotes||{};f.sc.arcNotes[c.id]=ev.target.value;f.sc.updated=now();st.updated=now();clearTimeout(VIEW.arc.t);VIEW.arc.t=setTimeout(save,500)}};
  leaving=()=>{mainPane.oninput=null;clearTimeout(VIEW.arc.t);save()};
@@ -103,7 +103,7 @@ function startSprint(min){SPRINT={end:now()+min*60000,min,start:S.ui.daily[today
 ACT.sprintstop=()=>endSprint(true);
 function endSprint(early){if(!SPRINT)return;clearTimeout(SPRINT.t);try{flushScene()}catch(e){}const w=Math.max(0,(S.ui.daily[today()]||0)-SPRINT.start);const min=SPRINT.min;SPRINT=null;$('sprintPill')?.remove();
  S.ui.sprints=S.ui.sprints||[];if(w)S.ui.sprints.push({t:now(),min,words:w});S.ui.sprints=S.ui.sprints.slice(-100);save();const best=Math.max(0,...S.ui.sprints.map(s=>s.words/s.min));
- dialog(`<h3>${early?'Sprint stopped':'Time!'}</h3><p style="font:600 28px var(--serif);color:var(--ink);margin:6px 0">${plural(w,'word')}</p><p>${w&&w/min>=best?'Your best pace yet: '+Math.round(w/min)+' words a minute.':'Best pace so far: '+Math.round(best)+' words a minute.'}</p><div class="row end"><button class="btn" data-a="sprint">Another</button><button class="btn pri" data-close>Done</button></div>`)}
+ dialog(`<h3>${early?'Sprint stopped':'Time!'}</h3><p style="font:600 28px var(--sans);color:var(--ink);margin:6px 0">${plural(w,'word')}</p><p>${w&&w/min>=best?'Your best pace yet: '+Math.round(w/min)+' words a minute.':'Best pace so far: '+Math.round(best)+' words a minute.'}</p><div class="row end"><button class="btn" data-a="sprint">Another</button><button class="btn pri" data-close>Done</button></div>`)}
 
 /* ---------- export the manuscript ---------- */
 function msText(s){return s.replace(LINK,(m,t,sh)=>sh||t)}

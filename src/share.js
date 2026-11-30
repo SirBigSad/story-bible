@@ -8,24 +8,24 @@ VIEW.more=function(){
  const item=(go,ic,col,title,sub)=>`<button class="card" data-go="${go}">${icon(ic,24,col)}<div class="grow"><b>${title}</b><span class="s">${sub}</span></div></button>`;
  mainPane.innerHTML=`<div class="wrap"><h2 class="v">More</h2><p class="lead">Tools for building, checking and sharing your world.</p>
  <h4 class="note">Build</h4><div class="menu">
- ${item('guide','spark2','#8fd4c1','World guide',h.score+'% filled out · next steps and Claude')}
- ${item('foundations','spark2','#e8c46a','World foundations','The big questions every world needs')}
- ${item('gen','dice','#d9a7a0','Generators','Settlements, characters, your own tables')}
- ${item('names','name','#e8c46a','Name generator','Names for people, places and cultures')}
- ${item('spark','dice','#d9a7a0','Story spark','Random situations built from your cast')}
- ${item('secrets','lock','#e8c46a','Secrets',secrets?plural(secrets,'secret')+' · who knows what':'Track who knows what')}
+ ${item('guide','spark2','#7ee0c3','World guide',h.score+'% filled out · next steps and Claude')}
+ ${item('foundations','spark2','#ffd166','World foundations','The big questions every world needs')}
+ ${item('gen','dice','#ff8fab','Generators','Settlements, characters, your own tables')}
+ ${item('names','name','#ffd166','Name generator','Names for people, places and cultures')}
+ ${item('spark','dice','#ff8fab','Story spark','Random situations built from your cast')}
+ ${item('secrets','lock','#ffd166','Secrets',secrets?plural(secrets,'secret')+' · who knows what':'Track who knows what')}
  </div><h4 class="note sec">Check</h4><div class="menu">
- ${item('check','check',issues?'#e3876f':'#8fd4c1','Continuity check',issues?plural(issues,'problem')+' found':'Looks consistent')}
- ${item('health','shapes','#8fd4c1','World health','Which parts and entries are thinnest')}
+ ${item('check','check',issues?'#ff8a73':'#7ee0c3','Continuity check',issues?plural(issues,'problem')+' found':'Looks consistent')}
+ ${item('health','shapes','#7ee0c3','World health','Which parts and entries are thinnest')}
  </div><h4 class="note sec">Set up</h4><div class="menu">
- ${item('kinds','shapes','#c49be6','Entry kinds','Make your own: magic systems, religions, ships…')}
- ${item('calendar','cal','#e07a9a','Calendar','Eras, months, weekdays, moons, holidays')}
- ${item('look','gear','#9c95ab','Appearance','Text size, writing font, link previews')}
- ${item('world','place','#7fb7e0','World settings','Name, worlds, backup and restore')}
+ ${item('kinds','shapes','#b388ff','Entry kinds','Make your own: magic systems, religions, ships…')}
+ ${item('calendar','cal','#f06292','Calendar','Eras, months, weekdays, moons, holidays')}
+ ${item('look','gear','#9899aa','Appearance','Text size, writing font, link previews')}
+ ${item('world','place','#64b5f6','World settings','Name, worlds, backup and restore')}
  </div><h4 class="note sec">Share</h4><div class="menu">
- ${item('publish','upload','#7fb7e0',"Reader's wiki",'A read-only website of your world, spoilers removed')}
- ${item('sync','cloud',sync.token?'#8fd4c1':'#9c95ab','Sync',sync.token?'On · '+(sync.last?'last synced '+ago(sync.last):'not synced yet'):'Keep your phone and PC in step')}
- ${item('write','story','#d9a7a0','Writing goal',(S.ui.daily[today()]||0)+' of '+S.ui.goal+' words today')}
+ ${item('publish','upload','#64b5f6',"Reader's wiki",'A read-only website of your world, spoilers removed')}
+ ${item('sync','cloud',sync.token?'#7ee0c3':'#9899aa','Sync',sync.token?'On · '+(sync.last?'last synced '+ago(sync.last):'not synced yet'):'Keep your phone and PC in step')}
+ ${item('write','story','#ff8fab','Writing goal',(S.ui.daily[today()]||0)+' of '+S.ui.goal+' words today')}
  </div></div>`;
 };
 
@@ -45,7 +45,7 @@ ACT.look=el=>{S.ui[el.dataset.k]=el.dataset.v;save();applyLook();route()};
 
 /* ---------- quick capture ---------- */
 $('capBtn').onclick=()=>{
- dialog(`<h3>${icon('bulb',20,'#e8c46a')} Jot down an idea</h3><textarea class="in" id="capT" style="min-height:120px" placeholder="A name, a what-if, a scene… sort it out later."></textarea><p class="note">It's saved as an idea to sort; find it under “Ideas to sort” in the wiki.</p><div class="row end"><button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="capOk">Save idea</button></div>`);
+ dialog(`<h3>${icon('bulb',20,'#ffd166')} Jot down an idea</h3><textarea class="in" id="capT" style="min-height:120px" placeholder="A name, a what-if, a scene… sort it out later."></textarea><p class="note">It's saved as an idea to sort; find it under “Ideas to sort” in the wiki.</p><div class="row end"><button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="capOk">Save idea</button></div>`);
  const t=$('capT');setTimeout(()=>t.focus(),30);
  $('capOk').onclick=()=>{const v=t.value.trim();if(!v)return;let title=v.split('\n')[0].replace(/[#*>\[\]]/g,'').trim().slice(0,60)||'Idea';const base=title;let n=2;while(byTitle(title))title=base+' '+n++;
   const id=uid();W().entries[id]={id,type:'note',title,summary:'',fields:{},body:v,tags:['inbox'],rels:[],imgs:[],secrets:[],accounts:[],titles:[],pop:[],created:now(),updated:now()};addWords(words(v));save();closeDlg();toast('Idea saved','Open',()=>go('e/'+id));if(tabOf(parse().v)==='wiki')VIEW.list()};
@@ -94,7 +94,7 @@ ACT.publish=async()=>{
  const data={name:w.name,desc:w.desc,kinds:ks,entries:E,maps:M,timeline:T,imgs,made:new Date().toLocaleDateString()};
  const json=JSON.stringify(data).replace(/</g,'\\u003c');
  const html=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${xesc(w.name)}</title><style>
-:root{--bg:#14131a;--panel:#1c1a24;--line:#322e3d;--ink:#ece8f2;--mute:#9c95ab;--acc:#8fd4c1;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+:root{--bg:#0e0f14;--panel:#171821;--line:#262733;--ink:#f3f3f7;--mute:#9899aa;--acc:#7ee0c3;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:5}
 header a.home{font:600 20px var(--serif);color:var(--ink);text-decoration:none;flex:1;min-width:160px}header input{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);font-size:16px;width:min(320px,100%)}
@@ -105,8 +105,8 @@ a{color:var(--acc)}h1,h2,h3{font-family:var(--serif);line-height:1.15}h1{font-si
 .kind{color:var(--mute);font-size:14px}.sum{color:var(--mute);font-size:18px}dl{display:grid;grid-template-columns:9em 1fr;gap:6px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}dt{color:var(--mute)}dd{margin:0}
 .body{font-size:17px;line-height:1.75}blockquote{border-left:3px solid var(--acc);margin:1em 0;padding:2px 14px;color:var(--mute)}.portrait{float:right;width:min(240px,40%);border-radius:14px;margin:0 0 12px 16px}
 .chips a{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:5px 12px;margin:0 6px 6px 0;color:var(--ink);text-decoration:none;font-size:14px}.chips a.on{border-color:var(--acc)}
-.tabs a{margin-right:6px}.acct{border-left:3px solid #e8c46a;padding-left:14px}.mapw{position:relative;overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:80vh}.mapw img{display:block;width:100%}
-.pin{position:absolute;transform:translate(-50%,-100%);background:#14131ae6;border:1px solid var(--line);border-radius:8px;padding:1px 7px;font-size:12px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.tabs a{margin-right:6px}.acct{border-left:3px solid #ffd166;padding-left:14px}.mapw{position:relative;overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:80vh}.mapw img{display:block;width:100%}
+.pin{position:absolute;transform:translate(-50%,-100%);background:#0e0f14e6;border:1px solid var(--line);border-radius:8px;padding:1px 7px;font-size:12px;color:var(--ink);text-decoration:none;white-space:nowrap}
 .tl div{border-left:2px solid var(--line);padding:0 0 12px 14px;position:relative}.tl div:before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--acc)}.tl b{color:var(--acc);font-family:var(--serif)}
 footer{color:var(--mute);font-size:13px;text-align:center;padding:30px}
 </style></head><body><header><a class="home" href="#">${xesc(w.name)}</a><nav><a href="#">Entries</a>${T.length?'<a href="#timeline">Timeline</a>':''}${M.length?'<a href="#maps">Maps</a>':''}</nav><input id="q" type="search" placeholder="Search"></header><main id="m"></main><footer>Made with Story Bible · ${xesc(new Date().toLocaleDateString())}</footer>
@@ -115,7 +115,7 @@ var D=JSON.parse(document.getElementById('d').textContent),byId={},byT={};D.entr
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function inl(s){s=esc(s).replace(/\\[\\[([^\\]|]+)(?:\\|([^\\]]+))?\\]\\]/g,function(m,t,sh){var e=byT[t.replace(/&#39;/g,"'").replace(/&amp;/g,'&').trim().toLowerCase()];return e?'<a href="#e-'+e.id+'">'+(sh||t)+'</a>':(sh||t)});return s.replace(/\\*\\*([^*]+)\\*\\*/g,'<strong>$1</strong>').replace(/(^|[^*\\w])\\*([^*\\s][^*]*)\\*/g,'$1<em>$2</em>')}
 function md(s){var o=[],l=null,p=[];function f(){if(p.length){o.push('<p>'+p.map(inl).join('<br>')+'</p>');p=[]}}function e(){if(l){o.push('</ul>');l=null}}String(s||'').split('\\n').forEach(function(r){var x=r.replace(/\\s+$/,''),m;if(!x.trim()){f();e();return}if(m=x.match(/^#{1,3}\\s+(.*)/)){f();e();o.push('<h3>'+inl(m[1])+'</h3>')}else if(m=x.match(/^\\s*[-*]\\s+(.*)/)){f();if(!l){o.push('<ul>');l=1}o.push('<li>'+inl(m[1])+'</li>')}else if(m=x.match(/^>\\s?(.*)/)){f();e();o.push('<blockquote>'+inl(m[1])+'</blockquote>')}else{e();p.push(x)}});f();e();return o.join('')}
-function K(t){return D.kinds[t]||{label:'Note',plural:'Notes',color:'#a9a3b6'}}
+function K(t){return D.kinds[t]||{label:'Note',plural:'Notes',color:'#a0a3b1'}}
 function card(e){return '<a class="card" href="#e-'+e.id+'">'+(e.img&&D.imgs[e.img]?'<img src="'+D.imgs[e.img]+'" alt="">':'<span class="dot" style="background:'+K(e.type).color+'33"></span>')+'<div><b>'+esc(e.title)+'</b><span>'+esc(K(e.type).label)+(e.summary?' · '+esc(e.summary):'')+'</span></div></a>'}
 var kindSel='';
 function home(){var q=(document.getElementById('q').value||'').toLowerCase();var ks={};D.entries.forEach(function(e){ks[e.type]=(ks[e.type]||0)+1});
