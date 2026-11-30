@@ -1,0 +1,111 @@
+# Builds Story Bible into a Windows program (StoryBible.exe).
+# Every time you change anything in src/, GitHub builds a new .exe and posts it under "Releases".
+name: Build Windows EXE
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build story-bible.html from src/ and check it
+        run: |
+          node build.js
+          node tests/check.js
+      - name: Create the desktop app
+        shell: bash
+        run: |
+          set -e
+          mkdir -p desktop/build && cp story-bible.html desktop/index.html && cp icon.png desktop/build/icon.png
+          cd desktop
+          cat > package.json <<'EOF2'
+          {
+            "name": "story-bible",
+            "productName": "Story Bible",
+            "version": "1.0.0",
+            "description": "A world-building wiki for writing stories",
+            "main": "main.js",
+            "author": "Story Bible",
+            "build": {
+              "appId": "com.sirbigsad.storybible",
+              "productName": "Story Bible",
+              "files": ["main.js", "index.html"],
+              "win": { "target": "portable" },
+              "icon": "build/icon.png",
+              "portable": { "artifactName": "StoryBible.exe" },
+              "directories": { "output": "dist" }
+            }
+          }
+          EOF2
+          cat > main.js <<'EOF2'
+          const { app, BrowserWindow, shell, screen } = require('electron');
+          const path = require('path'), fs = require('fs');
+          // keep your worlds in the same place every time, even though the portable exe unpacks to a temp folder
+          app.setPath('userData', path.join(app.getPath('appData'), 'StoryBible'));
+          const stateFile = () => path.join(app.getPath('userData'), 'window.json');
+          function readState() {
+            try {
+              const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
+              const onScreen = screen.getAllDisplays().some(d => { const a = d.workArea; return s.x >= a.x - 50 && s.y >= a.y - 50 && s.x < a.x + a.width - 100 && s.y < a.y + a.height - 100; });
+              return onScreen ? s : { width: s.width, height: s.height, max: s.max };
+            } catch (e) {
+              const a = screen.getPrimaryDisplay().workArea;
+              return { width: Math.min(1500, Math.round(a.width * 0.85)), height: Math.min(980, Math.round(a.height * 0.9)) };
+            }
+          }
+          function open() {
+            const s = readState();
+            const win = new BrowserWindow({
+              x: s.x, y: s.y, width: s.width || 1280, height: s.height || 900, minWidth: 380, minHeight: 600,
+              backgroundColor: '#14131a', autoHideMenuBar: true, title: 'Story Bible',
+              webPreferences: { contextIsolation: true, spellcheck: true }
+            });
+            if (s.max) win.maximize();
+            win.setMenu(null);
+            // web links open in your normal browser, never inside the app
+            win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+            win.webContents.on('will-navigate', (e, url) => { if (/^https?:/.test(url)) { e.preventDefault(); shell.openExternal(url); } });
+            // right-click spelling suggestions
+            win.webContents.on('context-menu', (e, p) => {
+              const { Menu, MenuItem } = require('electron'); const m = new Menu();
+              for (const w of p.dictionarySuggestions || []) m.append(new MenuItem({ label: w, click: () => win.webContents.replaceMisspelling(w) }));
+              if (p.misspelledWord) m.append(new MenuItem({ label: 'Add to dictionary', click: () => win.webContents.session.addWordToSpellCheckerDictionary(p.misspelledWord) }));
+              if (p.isEditable) { if (m.items.length) m.append(new MenuItem({ type: 'separator' })); for (const r of ['cut', 'copy', 'paste', 'selectAll']) m.append(new MenuItem({ role: r })); }
+              else if (p.selectionText) m.append(new MenuItem({ role: 'copy' }));
+              if (m.items.length) m.popup();
+            });
+            win.webContents.on('before-input-event', (e, input) => {
+              if (input.type !== 'keyDown') return;
+              if (input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
+            });
+            const keep = () => { try { const b = win.getNormalBounds(); fs.mkdirSync(app.getPath('userData'), { recursive: true }); fs.writeFileSync(stateFile(), JSON.stringify({ x: b.x, y: b.y, width: b.width, height: b.height, max: win.isMaximized() })); } catch (e) {} };
+            win.on('close', () => { keep(); win.webContents.executeJavaScript("window.appSave&&appSave()").catch(() => {}); });
+            win.loadFile('index.html');
+          }
+          app.whenReady().then(open);
+          app.on('window-all-closed', () => app.quit());
+          EOF2
+          npm install --save-dev electron@31 electron-builder@24 --no-audit --no-fund
+      - name: Build the EXE
+        shell: bash
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win portable --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StoryBible-exe
+          path: desktop/dist/StoryBible.exe
+      - name: Post it under Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: exe-build-${{ github.run_number }}
+          name: Story Bible for Windows, build ${{ github.run_number }}
+          body: Download StoryBible.exe below and double-click it. Windows may warn that it's from an unknown publisher; choose More info, then Run anyway.
+          files: desktop/dist/StoryBible.exe

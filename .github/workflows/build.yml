@@ -1,5 +1,5 @@
 # Builds Story Bible into an Android app (APK).
-# Every time you change story-bible.html, GitHub checks it, builds a new APK and posts it under "Releases".
+# Every time you change anything in src/, GitHub builds story-bible.html, checks it, builds a new APK and posts it under "Releases".
 name: Build APK
 on:
   push:
@@ -14,8 +14,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Check the app
-        run: node tests/check.js
+      - name: Build story-bible.html from src/ and check it
+        run: |
+          node build.js
+          node tests/check.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -74,6 +76,7 @@ jobs:
           cat > $P/AndroidManifest.xml <<'EOF2'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET"/>
               <application android:label="Story Bible" android:icon="@mipmap/ic_launcher" android:allowBackup="true"
                   android:theme="@android:style/Theme.Material.NoActionBar" android:hardwareAccelerated="true">
                   <activity android:name=".MainActivity" android:exported="true"
@@ -139,25 +142,30 @@ jobs:
                           fileCb = cb;
                           Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                           i.addCategory(Intent.CATEGORY_OPENABLE);
-                          i.setType("*/*");
-                          try { startActivityForResult(Intent.createChooser(i, "Choose a backup"), PICK_FILE); }
+                          String type = "*/*";
+                          String[] acc = p.getAcceptTypes();
+                          if (acc != null && acc.length > 0 && acc[0] != null && acc[0].contains("/")) type = acc[0];
+                          i.setType(type);
+                          try { startActivityForResult(Intent.createChooser(i, type.startsWith("image") ? "Choose a picture" : "Choose a file"), PICK_FILE); }
                           catch (Exception e) { fileCb = null; return false; }
                           return true;
                       }
                   });
-                  // lets "Save backup" write a file wherever you pick (Downloads, Drive, ...)
+                  // lets "Save backup" and "Export text" write a file wherever you pick (Downloads, Drive, ...)
                   web.addJavascriptInterface(new Object() {
                       @JavascriptInterface
-                      public void saveBackup(String name, String text) {
+                      public void saveFile(String name, String mime, String text) {
                           runOnUiThread(() -> {
                               pendingBackup = text;
                               Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                               i.addCategory(Intent.CATEGORY_OPENABLE);
-                              i.setType("application/json");
+                              i.setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
                               i.putExtra(Intent.EXTRA_TITLE, name);
                               try { startActivityForResult(i, SAVE_FILE); } catch (Exception e) { toast("Could not open the save screen"); }
                           });
                       }
+                      @JavascriptInterface
+                      public void saveBackup(String name, String text) { saveFile(name, "application/json", text); }
                   }, "Android");
                   setContentView(web);
                   if (state != null) web.restoreState(state);
@@ -179,7 +187,7 @@ jobs:
                       if (res == RESULT_OK && data != null && data.getData() != null && pendingBackup != null) {
                           try (OutputStream o = getContentResolver().openOutputStream(data.getData(), "wt")) {
                               o.write(pendingBackup.getBytes(StandardCharsets.UTF_8));
-                              toast("Backup saved");
+                              toast("Saved");
                           } catch (Exception e) { toast("Could not save the backup"); }
                       }
                       pendingBackup = null;
@@ -201,7 +209,7 @@ jobs:
 
               @Override
               protected void onPause() {
-                  web.evaluateJavascript("typeof save==='function'&&save()", null);
+                  web.evaluateJavascript("window.appSave?appSave():(typeof save==='function'&&save())", null);
                   web.onPause();
                   super.onPause();
               }
