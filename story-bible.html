@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14131a">
+<title>Story Bible</title>
+<style>
+/* VOICE: a writer's private codex, quiet and dark, made for long sessions.
+   IDEA: a bound world bible: every entry is a page, every [[name]] a thread to another page.
+   COLOUR: ink-night ground, sea-glass accent, one muted colour per kind of entry.
+   TYPE: book serif for titles, system sans for everything you read and type.
+   LAYOUT: phone first (one page at a time, bottom tabs); wide screens get list + page side by side. */
+:root{--bg:#14131a;--panel:#1c1a24;--panel2:#24212e;--line:#322e3d;--ink:#ece8f2;--mute:#9c95ab;--acc:#8fd4c1;--acc2:#5fae9a;--warn:#e3876f;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-rows:auto 1fr auto;height:100%;padding-top:var(--safe-t)}
+header.top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--bg);position:relative;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;flex:1;background:none;border:0;padding:4px 0;text-align:left;min-height:44px}
+.brand svg{flex:none}
+.brand b{font:600 19px/1.1 var(--serif);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;color:var(--mute);font-size:13px}
+.tabs-top{display:none;gap:4px}
+.tab{background:none;border:0;color:var(--mute);padding:10px 14px;border-radius:10px;min-height:44px;display:flex;align-items:center;gap:8px}
+.tab.on{color:var(--ink);background:var(--panel2)}
+main{overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
+.pane{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 96px}
+#listPane{display:block}#mainPane{display:none}
+body.detail #listPane{display:none}body.detail #mainPane{display:block}
+nav.bottom{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--panel);padding-bottom:var(--safe-b)}
+nav.bottom .tab{flex-direction:column;gap:2px;font-size:12px;border-radius:0;padding:8px 4px;justify-content:center}
+nav.bottom .tab.on{background:none;color:var(--acc)}
+@media(min-width:900px){
+ .tabs-top{display:flex}nav.bottom{display:none}.app{grid-template-rows:auto 1fr}
+ main{grid-template-columns:380px minmax(0,1fr)}
+ #listPane,body.detail #listPane{display:block;border-right:1px solid var(--line)}
+ #mainPane,body.detail #mainPane{display:block}
+ .pane{padding:20px 24px 40px}
+ .backbtn{display:none!important}
+ body.full main{grid-template-columns:minmax(0,1fr)}body.full #listPane{display:none}
+}
+.search{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:12px}
+.search input{flex:1;background:none;border:0;padding:12px 0;font-size:16px;outline:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--mute);border-radius:999px;padding:7px 12px;font-size:14px;min-height:36px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip.on{border-color:var(--acc);color:var(--ink);background:var(--panel2)}
+.chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.listhead{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:13px;margin:6px 2px 8px}
+.listhead button{background:none;border:0;color:var(--mute);font-size:13px;padding:8px 4px;min-height:36px}
+.card{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.card.sel{border-color:var(--acc)}
+.card .ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+.card b{display:block;font:600 17px/1.25 var(--serif)}
+.card span{display:block;color:var(--mute);font-size:14px;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card em{font-style:normal;font-size:12px;color:var(--mute);opacity:.8}
+.fab{position:fixed;right:18px;bottom:calc(76px + var(--safe-b));z-index:6;background:var(--acc);color:#0f1a17;border:0;border-radius:16px;height:56px;padding:0 20px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px #0008}
+@media(min-width:900px){.fab{bottom:24px;right:28px}}
+.empty{text-align:center;color:var(--mute);padding:40px 16px}
+.empty h3{font:600 22px/1.2 var(--serif);color:var(--ink);margin:12px 0 6px}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 16px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--acc);color:#0f1a17;border-color:var(--acc);font-weight:600}
+.btn.danger{color:var(--warn);border-color:#5a3530}
+.btn.ghost{background:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.backbtn{background:none;border:0;color:var(--mute);display:inline-flex;align-items:center;gap:6px;padding:8px 0;min-height:44px;margin-bottom:4px}
+/* article */
+.art-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.art-head .ic{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center}
+.kind{font-size:13px;color:var(--mute)}
+h1.t{font:600 clamp(28px,6vw,40px)/1.08 var(--serif);margin:2px 0 6px;text-wrap:balance}
+.sum{color:var(--mute);font-size:17px;margin:0}
+.facts{display:grid;grid-template-columns:minmax(0,1fr);gap:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:16px 0;overflow:hidden}
+.facts div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.facts div:first-child{border-top:0}
+.facts dt{color:var(--mute);font-size:14px}.facts dd{margin:0}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tag{font-size:13px;color:var(--acc);background:#8fd4c114;border-radius:999px;padding:3px 10px;border:0}
+.body{font-size:17px;line-height:1.7;max-width:68ch}
+.body h2,.body h3{font-family:var(--serif);line-height:1.2;margin:1.4em 0 .4em}
+.body blockquote{margin:1em 0;padding:4px 14px;border-left:3px solid var(--acc2);color:var(--mute)}
+.body ul{padding-left:1.3em}
+a.wl{color:var(--acc);text-decoration:none;border-bottom:1px solid #8fd4c155;cursor:pointer}
+a.wl.miss{color:var(--warn);border-bottom:1px dashed #e3876f88}
+.sec{margin-top:26px}
+.sec h4{font-size:13px;color:var(--mute);font-weight:600;margin:0 0 8px}
+.mini{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:0 6px 6px 0;font-size:14px;color:var(--ink)}
+.mini i{width:8px;height:8px;border-radius:50%}
+/* editor */
+label.f{display:block;margin-bottom:14px}
+label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px}
+.in{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px;outline:none}
+.in:focus{border-color:var(--acc)}
+textarea.in{min-height:220px;resize:vertical;line-height:1.6}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:0 12px}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.toolbar button{background:var(--panel2);border:1px solid var(--line);border-radius:9px;min-width:44px;min-height:40px;padding:0 10px}
+.suggest{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}
+.suggest:empty{display:none}
+.savebar{position:sticky;bottom:-96px;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 4px;display:flex;gap:8px;justify-content:flex-end}
+/* timeline */
+.tl{position:relative;padding-left:26px;margin-top:8px}
+.tl:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tli{position:relative;margin-bottom:14px}
+.tli:before{content:"";position:absolute;left:-23px;top:8px;width:12px;height:12px;border-radius:50%;background:var(--c,var(--acc));box-shadow:0 0 0 4px var(--bg)}
+.tli .yr{font:600 15px/1.2 var(--serif);color:var(--acc);white-space:nowrap}
+.tli button{display:block;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:4px;width:100%}
+.tli b{font-family:var(--serif);font-size:16px}
+.tli span{display:block;color:var(--mute);font-size:14px}
+h2.v{font:600 28px/1.1 var(--serif);margin:4px 0 6px}
+p.lead{color:var(--mute);margin:0 0 16px}
+.spark{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 20px;font:500 clamp(20px,4.6vw,26px)/1.4 var(--serif);margin:10px 0 14px;text-wrap:pretty}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.box h3{font:600 18px/1.2 var(--serif);margin:0 0 8px}
+.wlist button.card{margin-bottom:6px}
+.stat{display:flex;gap:18px;flex-wrap:wrap;color:var(--mute);font-size:14px}
+.stat b{color:var(--ink);font-size:18px;display:block}
+/* dialogs + toast */
+.scrim{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.scrim.on{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;width:min(520px,100%);max-height:86vh;overflow:auto;margin-bottom:var(--safe-b)}
+@media(min-width:600px){.scrim{align-items:center}}
+.dlg h3{font:600 20px/1.2 var(--serif);margin:0 0 8px}
+.dlg p{color:var(--mute);margin:0 0 14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--safe-b));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:none;align-items:center;gap:12px;z-index:30;max-width:calc(100% - 24px);box-shadow:0 8px 24px #0009}
+.toast.on{display:flex}
+.toast button{background:none;border:0;color:#2d7d69;font-weight:700;min-height:36px;padding:0 6px}
+.note{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){.pane>*{animation:rise .18s ease-out}@keyframes rise{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header class="top">
+  <button class="brand" id="brand" aria-label="World settings">
+   <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#24212e"/><path d="M8 10c3-1.5 6-1.5 9 0v15c-3-1.5-6-1.5-9 0zM26 10c-3-1.5-6-1.5-9 0v15c3-1.5 6-1.5 9 0z" fill="none" stroke="#8fd4c1" stroke-width="1.6" stroke-linejoin="round"/><circle cx="21.5" cy="15" r="1.4" fill="#e3876f"/></svg>
+   <span><b id="worldName">Story Bible</b><small id="worldSub">World bible</small></span>
+  </button>
+  <div class="tabs-top" id="tabsTop"></div>
+ </header>
+ <main>
+  <section class="pane" id="listPane"></section>
+  <section class="pane" id="mainPane"></section>
+ </main>
+ <nav class="bottom" id="tabsBottom"></nav>
+</div>
+<button class="fab" id="fab"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>New entry</button>
+<div class="scrim" id="scrim"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn"></button></div>
+<input type="file" id="fileIn" hidden>
+
+<script>
+{
+/* ---------- kinds of entries ---------- */
+const P={
+ character:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
+ place:'M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+ faction:'M5 21V4M5 4h11l-2 4 2 4H5',
+ creature:'M4 15c2-6 6-8 10-8 3 0 6 2 6 5s-3 5-7 5H9l-4 3zM15 11h.01',
+ item:'M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z',
+ lore:'M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10',
+ event:'M7 3v3M17 3v3M4 8h16M5 5h14v15H5zM9 13h2v2H9z',
+ story:'M14 4l6 6-10 10H4v-6zM12 6l6 6',
+ note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'
+};
+const TYPES={
+ character:{label:'Character',plural:'Characters',color:'#e58a6b',fields:['Role','Species','Born','Died','Status','Affiliation','Home','Appearance']},
+ place:{label:'Place',plural:'Places',color:'#7fb7e0',fields:['Region','Kind','Founded','Population','Ruler','Climate']},
+ faction:{label:'Faction',plural:'Factions',color:'#c49be6',fields:['Leader','Base','Founded','Goal','Allies','Rivals']},
+ creature:{label:'Creature',plural:'Creatures',color:'#9fcf7a',fields:['Habitat','Diet','Size','Danger']},
+ item:{label:'Item',plural:'Items',color:'#e8c46a',fields:['Kind','Owner','Origin','Power']},
+ lore:{label:'Lore',plural:'Lore',color:'#8fd4c1',fields:['Category','Known by','Origin']},
+ event:{label:'Event',plural:'Events',color:'#e07a9a',fields:['Year','Location','Who was there','Outcome']},
+ story:{label:'Story',plural:'Stories',color:'#d9a7a0',fields:['Status','POV','Setting','Theme']},
+ note:{label:'Note',plural:'Notes',color:'#a9a3b6',fields:[]}
+};
+const YEAR_FIELDS={Year:'',Born:'born',Died:'died',Founded:'founded'};
+const icon=(t,s=20,c)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[t]||P.note}" fill="none" stroke="${c||TYPES[t]?.color||'#aaa'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const icBox=(t,s=36)=>`<span class="ic" style="width:${s}px;height:${s}px;background:${TYPES[t].color}1f">${icon(t,s*.56)}</span>`;
+
+/* ---------- storage ---------- */
+const KEY='storyBible.v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const now=()=>Date.now();
+let S;
+function blankWorld(name){return{id:uid(),name:name||'New world',desc:'',created:now(),entries:{}}}
+function sampleWorld(){
+ const w=blankWorld('The Shattered Coast');
+ w.desc='A sample world to show how entries link together. Delete it in World settings whenever you like.';
+ const add=(type,title,summary,fields,body,tags)=>{const e={id:uid(),type,title,summary,fields:fields||{},body:body||'',tags:tags||[],created:now(),updated:now()};w.entries[e.id]=e};
+ add('character','Mara Vell','Smuggler captain who owes everyone and trusts no one.',{Role:'Captain of the Gull\'s Debt',Species:'Human',Born:'288 AS',Status:'Alive, wanted',Affiliation:'[[The Salt Guild]] (formerly)',Home:'[[Port Ashen]]'},
+  '## Who she is\nMara grew up on the docks of [[Port Ashen]] and ran her first cargo at fourteen. She left [[The Salt Guild]] after [[Harrow Quill]] sold out her crew.\n\n## What she wants\n- To clear her debt before the guild collects it in blood\n- To learn why the [[Tide Compass]] always points her home\n\n> "Every port is a promise someone else made."',['protagonist','sailor']);
+ add('character','Harrow Quill','Guildmaster of the Salt Guild. Patient, polite, ruthless.',{Role:'Guildmaster',Species:'Human',Born:'251 AS',Affiliation:'[[The Salt Guild]]',Home:'[[Port Ashen]]'},
+  'Quill rose by buying the debts of rival captains. He wants the [[Tide Compass]] back and will spend any number of ships to get it.',['antagonist']);
+ add('place','Port Ashen','A free port built in the ash of the old capital.',{Region:'Shattered Coast',Kind:'Free port',Founded:'112 AS',Population:'About 40,000',Ruler:'[[The Salt Guild]]',Climate:'Fog, salt wind, grey summers'},
+  'Port Ashen sits on the largest piece of the old mainland left after [[The Sundering]]. Its harbor is ringed by black stone; [[Glass Eels]] glow under the piers at night.',['city','harbor']);
+ add('faction','The Salt Guild','Merchant guild that owns the harbors and most of the debts.',{Leader:'[[Harrow Quill]]',Base:'[[Port Ashen]]',Founded:'112 AS',Goal:'Control every harbor on the coast',Rivals:'Free captains like [[Mara Vell]]'},
+  'The guild began as a co-op of fishers after [[The Sundering]]. Today it lends money for ships and collects with interest.',['guild']);
+ add('item','Tide Compass','A brass compass that points toward what its holder most fears losing.',{Kind:'Relic',Owner:'[[Mara Vell]]',Origin:'Unknown, older than [[The Sundering]]',Power:'Points to what you fear losing'},
+  'Its needle is a sliver of something that hums near seawater. See [[Tidecalling]].',['relic','mystery']);
+ add('event','The Sundering','The night the mainland broke into a thousand islands.',{Year:'0 AS',Location:'The whole coast',Outcome:'The old empire ends; the calendar restarts (AS = After the Sundering)'},
+  'Nobody agrees on the cause. Some blame failed [[Tidecalling]]; the guild says it was simply an earthquake.',['history']);
+ add('event','Founding of the Salt Guild','Fishers band together in the ruins.',{Year:'112 AS',Location:'[[Port Ashen]]',Outcome:'[[The Salt Guild]] is formed'},'',['history']);
+ add('lore','Tidecalling','The forbidden art of speaking to the sea.',{Category:'Magic',['Known by']:'Almost no one alive'},
+  'Tidecallers bargained with currents and storms. The guild burned their books after [[The Sundering]].',['magic']);
+ add('creature','Glass Eels','Translucent eels that glow when danger is near.',{Habitat:'Harbors of the Shattered Coast',Diet:'Plankton, scraps',Size:'Arm length',Danger:'Harmless, but they go dark before storms'},'',['sea']);
+ add('story','The Debt Comes Due','First story idea.',{Status:'Outline',POV:'[[Mara Vell]]',Setting:'[[Port Ashen]]',Theme:'What we owe each other'},
+  '## Opening\n[[Mara Vell]] returns to [[Port Ashen]] with a hold full of stolen guild cargo and learns [[Harrow Quill]] has bought her last debt.\n\n## Middle\n- The [[Tide Compass]] starts pointing somewhere new\n- The [[Glass Eels]] go dark across the harbor',['draft']);
+ return w;
+}
+function load(){
+ let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+ if(!d||!d.worlds||!Object.keys(d.worlds).length){const w=sampleWorld();d={v:1,current:w.id,worlds:{[w.id]:w},ui:{}}}
+ if(!d.worlds[d.current])d.current=Object.keys(d.worlds)[0];
+ d.ui=d.ui||{};return d;
+}
+let saveErr=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveErr=false}catch(e){if(!saveErr){saveErr=true;toast('Could not save on this device. Make a backup in World settings.')}}}
+window.save=save;
+S=load();
+const W=()=>S.worlds[S.current];
+const entries=()=>Object.values(W().entries);
+
+/* ---------- text helpers ---------- */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').trim().toLowerCase();
+const byTitle=t=>entries().find(e=>norm(e.title)===norm(t));
+const LINK=/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+function inline(s){
+ s=esc(s);
+ const un=x=>x.replace(/&(amp|lt|gt|quot|#39);/g,(m,k)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[k]));
+ s=s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(m,t,shown)=>{const e=byTitle(un(t));return `<a class="wl${e?'':' miss'}" data-t="${t.trim()}">${shown||t}</a>`});
+ s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1<em>$2</em>');
+ return s;
+}
+function md(src){
+ const out=[];let list=false,para=[];
+ const flush=()=>{if(para.length){out.push('<p>'+para.map(inline).join('<br>')+'</p>');para=[]}};
+ const endList=()=>{if(list){out.push('</ul>');list=false}};
+ for(const raw of String(src||'').split('\n')){
+  const l=raw.trimEnd();
+  if(!l.trim()){flush();endList();continue}
+  let m;
+  if(m=l.match(/^(#{1,3})\s+(.*)/)){flush();endList();const h=m[1].length<2?2:3;out.push(`<h${h}>${inline(m[2])}</h${h}>`)}
+  else if(m=l.match(/^\s*[-*]\s+(.*)/)){flush();if(!list){out.push('<ul>');list=true}out.push('<li>'+inline(m[1])+'</li>')}
+  else if(m=l.match(/^>\s?(.*)/)){flush();endList();out.push('<blockquote>'+inline(m[1])+'</blockquote>')}
+  else{endList();para.push(l)}
+ }
+ flush();endList();return out.join('');
+}
+const plain=s=>String(s||'').replace(LINK,(m,t,sh)=>sh||t).replace(/[#*>]/g,'').trim();
+function linksIn(e){const s=[e.body,...Object.values(e.fields||{})].join('\n');const r=new Set();for(const m of s.matchAll(LINK))r.add(norm(m[1]));return r}
+function backlinks(e){const t=norm(e.title);return entries().filter(x=>x.id!==e.id&&linksIn(x).has(t))}
+function ago(t){const d=(now()-t)/1000;if(d<60)return'just now';if(d<3600)return Math.floor(d/60)+' min ago';if(d<86400)return Math.floor(d/3600)+' h ago';if(d<86400*30)return Math.floor(d/86400)+' d ago';return new Date(t).toLocaleDateString()}
+function yearOf(v){const m=String(v||'').match(/-?\d[\d,]*/);return m?parseFloat(m[0].replace(/,/g,'')):null}
+
+/* ---------- ui state + routing (hash, so the phone's back button works) ---------- */
+const ui={q:'',type:'all',sort:S.ui.sort||'az'};
+const $=id=>document.getElementById(id);
+const listPane=$('listPane'),mainPane=$('mainPane');
+const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
+function parse(){const h=location.hash.slice(1);const [v,id]=h.split('/');return{v:v||'wiki',id}}
+const TABS=[['wiki','Wiki','lore'],['timeline','Timeline','event'],['spark','Spark','story'],['world','World','place']];
+function drawTabs(active){
+ const html=TABS.map(([k,l,ic])=>`<button class="tab${active===k?' on':''}" data-go="${k}">${icon(ic,22,active===k?'#8fd4c1':'#9c95ab')}<span>${l}</span></button>`).join('');
+ $('tabsTop').innerHTML=html;$('tabsBottom').innerHTML=html;
+}
+function route(){
+ const {v,id}=parse();
+ const w=W();$('worldName').textContent=w.name;$('worldSub').textContent=entries().length+' entries';
+ document.title=w.name+' · Story Bible';
+ const inWiki=['wiki','e','edit','new'].includes(v);
+ drawTabs(inWiki?'wiki':v);
+ document.body.classList.toggle('full',!inWiki);
+ $('fab').style.display=(v==='wiki'||v==='e')?'flex':'none';
+ if(inWiki)renderList();
+ let detail=true;
+ if(v==='e'&&w.entries[id])renderEntry(w.entries[id]);
+ else if(v==='edit'&&w.entries[id])renderEdit(w.entries[id]);
+ else if(v==='new')renderEdit(null,id?decodeURIComponent(id):'');
+ else if(v==='timeline')renderTimeline();
+ else if(v==='spark')renderSpark();
+ else if(v==='world')renderWorld();
+ else{detail=false;renderWelcome()}
+ document.body.classList.toggle('detail',detail);
+ mainPane.scrollTop=0;
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- list ---------- */
+function renderList(){
+ const all=entries(),q=norm(ui.q);
+ const counts={};for(const e of all)counts[e.type]=(counts[e.type]||0)+1;
+ let items=all.filter(e=>(ui.type==='all'||e.type===ui.type)&&(!q||[e.title,e.summary,e.body,(e.tags||[]).join(' '),...Object.values(e.fields||{})].join(' ').toLowerCase().includes(q)));
+ items.sort(ui.sort==='az'?(a,b)=>a.title.localeCompare(b.title):(a,b)=>b.updated-a.updated);
+ const cur=parse().id;
+ const chips=`<button class="chip${ui.type==='all'?' on':''}" data-type="all">All ${all.length}</button>`+Object.entries(TYPES).filter(([k])=>counts[k]).map(([k,t])=>`<button class="chip${ui.type===k?' on':''}" data-type="${k}"><i style="background:${t.color}"></i>${t.plural} ${counts[k]}</button>`).join('');
+ const keep=document.activeElement&&document.activeElement.id==='q';
+ listPane.innerHTML=`<div class="search">${icon('lore',18,'#9c95ab').replace(P.lore,'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4')}<input id="q" type="search" placeholder="Search your world" value="${esc(ui.q)}" autocomplete="off"></div>
+ <div class="chips">${chips}</div>
+ <div class="listhead"><span>${items.length} ${items.length===1?'entry':'entries'}</span><button data-act="sort">${ui.sort==='az'?'A to Z':'Recently edited'} ⇅</button></div>
+ ${items.map(e=>`<button class="card${e.id===cur?' sel':''}" data-open="${e.id}">${icBox(e.type)}<div><b>${esc(e.title)}</b><span>${esc(e.summary||plain(e.body).slice(0,120)||'No summary yet')}</span><em>${TYPES[e.type].label} · ${ago(e.updated)}</em></div></button>`).join('')||
+  (all.length?`<div class="empty">Nothing matches “${esc(ui.q)}”.<br><br><button class="btn" data-new="${esc(ui.q)}">Create “${esc(ui.q)}”</button></div>`:`<div class="empty">${icon('lore',40,'#8fd4c1')}<h3>An empty world</h3>Start with a character, a place, or a single idea.<br><br><button class="btn pri" data-new="">Write the first entry</button></div>`)}`;
+ if(keep){const i=$('q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+}
+listPane.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;renderList()}});
+
+function renderWelcome(){
+ const w=W(),all=entries();
+ const recent=[...all].sort((a,b)=>b.updated-a.updated).slice(0,5);
+ mainPane.innerHTML=`<h2 class="v">${esc(w.name)}</h2><p class="lead">${esc(w.desc||'Your world bible. Pick an entry, or start a new one.')}</p>
+ ${recent.length?`<div class="sec"><h4>Recently edited</h4>${recent.map(mini).join('')}</div>`:''}
+ <div class="sec box"><h3>How linking works</h3><p class="note" style="margin:0">Type <b>[[Name]]</b> anywhere in an entry to link to another entry. Links to pages that don't exist yet show in orange; tap one to create it. Every page lists what links back to it.</p></div>`;
+}
+const mini=e=>`<button class="mini" data-open="${e.id}"><i style="background:${TYPES[e.type].color}"></i>${esc(e.title)}</button>`;
+
+/* ---------- entry page ---------- */
+function renderEntry(e){
+ const t=TYPES[e.type];
+ const facts=Object.entries(e.fields||{}).filter(([k,v])=>String(v).trim());
+ const back=backlinks(e);
+ const out=[...linksIn(e)].map(n=>byTitle(n)).filter(x=>x&&x.id!==e.id);
+ mainPane.innerHTML=`<button class="backbtn" data-go="wiki">‹ All entries</button>
+ <div class="art-head">${icBox(e.type,52)}<div><div class="kind">${t.label}</div><h1 class="t">${esc(e.title)}</h1>${e.summary?`<p class="sum">${inline(e.summary)}</p>`:''}</div></div>
+ <div class="row"><button class="btn" data-edit="${e.id}">${icon('story',18,'#ece8f2')}Edit</button><button class="btn ghost" data-act="dup" data-id="${e.id}">Duplicate</button><button class="btn ghost danger" data-act="del" data-id="${e.id}">Delete</button></div>
+ ${facts.length?`<dl class="facts">${facts.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${inline(v)}</dd></div>`).join('')}</dl>`:''}
+ ${(e.tags||[]).length?`<div class="tags">${e.tags.map(g=>`<button class="tag" data-tag="${esc(g)}">#${esc(g)}</button>`).join('')}</div>`:''}
+ <div class="body">${md(e.body)||'<p class="note">Nothing written yet. Tap Edit to start.</p>'}</div>
+ ${out.length?`<div class="sec"><h4>Links to</h4>${out.map(mini).join('')}</div>`:''}
+ <div class="sec"><h4>Mentioned in</h4>${back.length?back.map(mini).join(''):'<span class="note">No other entry links here yet.</span>'}</div>
+ <p class="note sec">Last edited ${ago(e.updated)}</p>`;
+}
+
+/* ---------- editor ---------- */
+let draftType=null;
+function renderEdit(e,title){
+ const isNew=!e;
+ e=e||{type:(ui.type!=='all'?ui.type:'character'),title:title||'',summary:'',fields:{},body:'',tags:[]};
+ draftType=e.type;
+ mainPane.innerHTML=`<button class="backbtn" data-act="cancel">‹ Cancel</button>
+ <h2 class="v">${isNew?'New entry':'Edit entry'}</h2>
+ <form id="ed" autocomplete="off">
+  <label class="f"><span>Kind</span><div class="chips" id="kinds">${Object.entries(TYPES).map(([k,t])=>`<button type="button" class="chip${k===e.type?' on':''}" data-kind="${k}"><i style="background:${t.color}"></i>${t.label}</button>`).join('')}</div></label>
+  <label class="f"><span>Name</span><input class="in" name="title" required value="${esc(e.title)}" placeholder="What is it called?"></label>
+  <label class="f"><span>One-line summary</span><input class="in" name="summary" value="${esc(e.summary)}" placeholder="Who or what is this, in a sentence?"></label>
+  <div class="grid2" id="fields"></div>
+  <label class="f"><span>Tags, separated by commas</span><input class="in" name="tags" value="${esc((e.tags||[]).join(', '))}" placeholder="villain, northern isles"></label>
+  <label class="f"><span>Page</span>
+   <div class="toolbar"><button type="button" data-ins="[[|]]" title="Link">[[ ]]</button><button type="button" data-ins="## |">H</button><button type="button" data-ins="**|**"><b>B</b></button><button type="button" data-ins="*|*"><i>I</i></button><button type="button" data-ins="- |">• List</button><button type="button" data-ins="> |">“ Quote</button></div>
+   <textarea class="in" name="body" id="body" placeholder="History, personality, secrets… Type [[ to link another entry.">${esc(e.body)}</textarea>
+   <div class="suggest" id="sugg"></div>
+  </label>
+  <div class="savebar"><button type="button" class="btn ghost" data-act="cancel">Cancel</button><button class="btn pri" type="submit">Save entry</button></div>
+ </form>`;
+ drawFields(e.fields);
+ const f=$('ed');
+ f.onsubmit=ev=>{ev.preventDefault();saveEntry(isNew?null:e.id,f)};
+ if(isNew&&!title)setTimeout(()=>f.title.focus(),50);
+}
+function drawFields(vals){
+ const box=$('fields');const cur={...vals};
+ box.querySelectorAll('input').forEach(i=>{cur[i.dataset.k]=i.value});
+ const keys=[...TYPES[draftType].fields];
+ for(const k of Object.keys(cur))if(!keys.includes(k)&&String(cur[k]).trim())keys.push(k);
+ box.innerHTML=keys.map(k=>`<label class="f"><span>${esc(k)}</span><input class="in fld" data-k="${esc(k)}" value="${esc(cur[k]||'')}"></label>`).join('')+
+  `<label class="f"><span>Add a field</span><div class="row" style="flex-wrap:nowrap"><input class="in" id="newField" placeholder="e.g. Motto"><button type="button" class="btn" data-act="addfield">Add</button></div></label>`;
+}
+function saveEntry(id,f){
+ const w=W();const title=f.title.value.trim();if(!title)return;
+ const clash=byTitle(title);if(clash&&clash.id!==id){toast('Another entry is already called “'+title+'”.');return}
+ const fields={};f.querySelectorAll('.fld').forEach(i=>{if(i.value.trim())fields[i.dataset.k]=i.value.trim()});
+ const data={type:draftType,title,summary:f.summary.value.trim(),fields,body:f.body.value,tags:f.tags.value.split(',').map(s=>s.trim()).filter(Boolean),updated:now()};
+ if(id){
+  const old=w.entries[id];
+  if(norm(old.title)!==norm(title))renameLinks(old.title,title);
+  Object.assign(old,data);
+ }else{id=uid();w.entries[id]={id,created:now(),...data}}
+ save();history.replaceState(null,'','#e/'+id);route();toast('Saved');
+}
+function renameLinks(from,to){
+ const re=new RegExp('\\[\\[\\s*'+from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*(\\|[^\\]]*)?\\]\\]','gi');
+ let n=0;
+ for(const x of entries()){
+  const fix=s=>String(s).replace(re,(m,sh)=>{n++;return'[['+to+(sh||'')+']]'});
+  x.body=fix(x.body);for(const k in x.fields)x.fields[k]=fix(x.fields[k]);
+ }
+ if(n)setTimeout(()=>toast('Updated '+n+' link'+(n>1?'s':'')+' to the new name'),1600);
+}
+function insertAt(ta,pattern){
+ const [a,b]=pattern.split('|');const s=ta.selectionStart,e=ta.selectionEnd,v=ta.value,sel=v.slice(s,e);
+ const lineStart=/^(##|-|>) /.test(a)&&s>0&&v[s-1]!=='\n'?'\n':'';
+ ta.value=v.slice(0,s)+lineStart+a+sel+(b||'')+v.slice(e);
+ const pos=s+lineStart.length+a.length+sel.length;ta.focus();ta.setSelectionRange(pos,pos);suggest(ta);
+}
+function suggest(ta){
+ const box=$('sugg');if(!box)return;
+ const before=ta.value.slice(0,ta.selectionStart);const m=before.match(/\[\[([^\]\[\n]*)$/);
+ if(!m){box.innerHTML='';return}
+ const q=norm(m[1]);const hits=entries().filter(e=>norm(e.title).includes(q)).sort((a,b)=>norm(a.title).indexOf(q)-norm(b.title).indexOf(q)).slice(0,8);
+ box.innerHTML=hits.map(e=>`<button type="button" class="mini" data-pick="${esc(e.title)}"><i style="background:${TYPES[e.type].color}"></i>${esc(e.title)}</button>`).join('')+(q&&!hits.some(e=>norm(e.title)===q)?`<span class="note" style="align-self:center">New page: “${esc(m[1])}” — finish with ]]</span>`:'');
+}
+function pick(title){
+ const ta=$('body');const s=ta.selectionStart,v=ta.value;const before=v.slice(0,s).replace(/\[\[([^\]\[\n]*)$/,'[['+title+']]');
+ let after=v.slice(s);if(after.startsWith(']]'))after=after.slice(2);
+ ta.value=before+after;ta.focus();ta.setSelectionRange(before.length,before.length);$('sugg').innerHTML='';
+}
+mainPane.addEventListener('input',e=>{if(e.target.id==='body')suggest(e.target)});
+mainPane.addEventListener('click',e=>{if(e.target.id==='body')suggest(e.target)});
+
+/* ---------- timeline ---------- */
+function renderTimeline(){
+ const rows=[];
+ for(const e of entries())for(const [k,lab] of Object.entries(YEAR_FIELDS)){const v=e.fields?.[k];const y=yearOf(v);if(y!==null)rows.push({y,v,e,lab})}
+ rows.sort((a,b)=>a.y-b.y||a.e.title.localeCompare(b.e.title));
+ mainPane.innerHTML=`<h2 class="v">Timeline</h2><p class="lead">Everything with a Year, Born, Died or Founded date, in order. Dates like “312 AS” or “-40” work.</p>
+ ${rows.length?`<div class="tl">${rows.map(r=>`<div class="tli" style="--c:${TYPES[r.e.type].color}"><div class="yr">${esc(r.v)}</div><button data-open="${r.e.id}"><b>${esc(r.e.title)}</b>${r.lab?` <span style="display:inline">${r.lab}</span>`:''}<span>${esc(r.e.summary||'')}</span></button></div>`).join('')}</div>`:
+ `<div class="empty">${icon('event',40,'#e07a9a')}<h3>No dates yet</h3>Add a Year to an event, or Born to a character, and it will appear here.<br><br><button class="btn pri" data-newtype="event">New event</button></div>`}`;
+}
+
+/* ---------- story spark ---------- */
+const SPARKS=[
+ '{c} must reach {p} before {f} does.',
+ '{c} finds {i} in {p} and learns it was never lost.',
+ '{c} owes a debt to {f}, and the debt has just been called in.',
+ 'A stranger arrives in {p} claiming to be {c}\'s sibling.',
+ '{c} is the only one who remembers what really happened at {p}.',
+ '{f} offers {c} everything they want, in exchange for {i}.',
+ 'Something has woken beneath {p}, and {c} is blamed.',
+ '{c} and {c2} are forced to share a secret that could ruin {f}.',
+ '{c} has one night in {p} to undo a promise.',
+ 'The truth about {i} would end {f}. {c} has proof.',
+ '{c2} betrays {c} for reasons that, it turns out, were good ones.',
+ 'A festival in {p} is the perfect cover for what {c} plans.'
+];
+let spark=null;
+function makeSpark(){
+ const by=t=>entries().filter(e=>e.type===t);const r=a=>a[Math.floor(Math.random()*a.length)];
+ const cs=by('character'),ps=by('place');if(!cs.length||!ps.length)return null;
+ const fs=by('faction'),is=[...by('item'),...by('lore')];
+ const pool=SPARKS.filter(s=>(!s.includes('{f}')||fs.length)&&(!s.includes('{i}')||is.length)&&(!s.includes('{c2}')||cs.length>1));
+ const c=r(cs);let c2=r(cs);while(cs.length>1&&c2===c)c2=r(cs);
+ const map={c,c2,p:r(ps),f:r(fs),i:r(is)};
+ return r(pool).replace(/\{(c2|c|p|f|i)\}/g,(m,k)=>'[['+map[k].title+']]');
+}
+function renderSpark(fresh){
+ if(fresh||!spark)spark=makeSpark();
+ mainPane.innerHTML=`<h2 class="v">Story spark</h2><p class="lead">A random situation built from your own characters, places and factions. Keep rolling until one makes you want to write.</p>
+ ${spark?`<div class="spark">${inline(spark)}</div><div class="row"><button class="btn pri" data-act="spark">Roll again</button><button class="btn" data-act="keepspark">Save as story idea</button></div>`:
+ `<div class="empty">${icon('story',40,'#d9a7a0')}<h3>Needs a cast</h3>Add at least one character and one place to get story sparks.</div>`}`;
+}
+
+/* ---------- world settings ---------- */
+function renderWorld(){
+ const w=W(),all=entries();const counts={};for(const e of all)counts[e.type]=(counts[e.type]||0)+1;
+ const words=all.reduce((n,e)=>n+plain(e.body).split(/\s+/).filter(Boolean).length,0);
+ mainPane.innerHTML=`<h2 class="v">World</h2><p class="lead">Name your world, switch between worlds, and keep backups.</p>
+ <div class="box"><h3>This world</h3>
+  <label class="f"><span>Name</span><input class="in" id="wName" value="${esc(w.name)}"></label>
+  <label class="f"><span>Description</span><textarea class="in" id="wDesc" style="min-height:90px" placeholder="Genre, tone, the big idea…">${esc(w.desc)}</textarea></label>
+  <div class="stat"><div><b>${all.length}</b>entries</div><div><b>${words.toLocaleString()}</b>words</div>${Object.entries(counts).map(([k,n])=>`<div><b>${n}</b>${TYPES[k][n>1?'plural':'label'].toLowerCase()}</div>`).join('')}</div>
+ </div>
+ <div class="box wlist"><h3>Your worlds</h3>
+  ${Object.values(S.worlds).sort((a,b)=>a.created-b.created).map(x=>`<button class="card${x.id===S.current?' sel':''}" data-world="${x.id}"><span class="ic" style="background:#8fd4c11f;width:36px;height:36px">${icon('place',20,'#8fd4c1')}</span><div><b>${esc(x.name)}</b><em>${Object.keys(x.entries).length} entries${x.id===S.current?' · open now':''}</em></div></button>`).join('')}
+  <div class="row" style="margin-top:8px"><button class="btn pri" data-act="newworld">New world</button><button class="btn ghost danger" data-act="delworld">Delete this world</button></div>
+ </div>
+ <div class="box"><h3>Backup</h3><p class="note" style="margin:0 0 10px">Everything is saved on this device only. Make a backup now and then, or to move your worlds to another phone or computer.</p>
+  <div class="row"><button class="btn" data-act="export">Save backup</button><button class="btn" data-act="copy">Copy backup text</button><button class="btn" data-act="import">Restore from backup</button></div>
+ </div>
+ <p class="note">Story Bible · links with [[Name]] · works offline</p>`;
+ $('wName').onchange=ev=>{w.name=ev.target.value.trim()||'Untitled world';save();route()};
+ $('wDesc').onchange=ev=>{w.desc=ev.target.value;save()};
+}
+const backupText=()=>JSON.stringify({app:'story-bible',v:1,saved:new Date().toISOString(),worlds:S.worlds},null,1);
+function exportBackup(){
+ const name='story-bible-'+new Date().toISOString().slice(0,10)+'.json',txt=backupText();
+ if(typeof Android!=='undefined'&&Android.saveBackup){Android.saveBackup(name,txt);return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Backup saved')}catch(e){copyBackup()}
+}
+function copyBackup(){
+ const txt=backupText();
+ const fallback=()=>{dialog(`<h3>Backup text</h3><p>Select all and copy it somewhere safe.</p><textarea class="in" id="bk" style="min-height:200px">${esc(txt)}</textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn pri" data-close>Done</button></div>`);const t=$('bk');t.focus();t.select()};
+ try{navigator.clipboard.writeText(txt).then(()=>toast('Backup copied'),fallback)}catch(e){fallback()}
+}
+function importDialog(){
+ dialog(`<h3>Restore from backup</h3><p>Choose a backup file, or paste backup text. Worlds in the backup are added next to the ones you have; a world with the same id is replaced.</p>
+ <div class="row" style="margin-bottom:10px"><button class="btn" data-act="pickfile">Choose file</button></div>
+ <textarea class="in" id="paste" style="min-height:140px" placeholder="…or paste backup text here"></textarea>
+ <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" data-close>Cancel</button><button class="btn pri" data-act="dopaste">Restore</button></div>`);
+}
+function restore(txt){
+ let d;try{d=JSON.parse(txt)}catch(e){toast('That isn\'t a Story Bible backup.');return}
+ const ws=d&&d.worlds;if(!ws||typeof ws!=='object'){toast('That isn\'t a Story Bible backup.');return}
+ let n=0;for(const w of Object.values(ws)){if(!w||!w.id||!w.entries)continue;for(const e of Object.values(w.entries)){if(!TYPES[e.type])e.type='note';e.fields=e.fields||{};e.tags=e.tags||[];e.body=e.body||''}S.worlds[w.id]=w;S.current=w.id;n++}
+ if(!n){toast('No worlds found in that backup.');return}
+ save();closeDlg();go('world');route();toast('Restored '+n+' world'+(n>1?'s':''));
+}
+$('fileIn').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>restore(r.result);r.readAsText(f);ev.target.value=''};
+
+/* ---------- dialogs, toast, undo ---------- */
+function dialog(html){$('dlg').innerHTML=html;$('scrim').classList.add('on')}
+function closeDlg(){$('scrim').classList.remove('on')}
+$('scrim').onclick=e=>{if(e.target.id==='scrim'||e.target.closest('[data-close]'))closeDlg()};
+function ask(title,text,okLabel,fn){dialog(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="okb">${esc(okLabel)}</button></div>`);$('okb').onclick=()=>{closeDlg();fn()}}
+function askText(title,label,val,okLabel,fn){dialog(`<h3>${esc(title)}</h3><label class="f"><span>${esc(label)}</span><input class="in" id="askIn" value="${esc(val)}"></label><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="okb">${esc(okLabel)}</button></div>`);const i=$('askIn');setTimeout(()=>i.focus(),30);const ok=()=>{const v=i.value.trim();if(v){closeDlg();fn(v)}};$('okb').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok()}}
+let tt;
+function toast(msg,btn,fn){$('toastMsg').textContent=msg;const b=$('toastBtn');b.style.display=btn?'':'none';b.textContent=btn||'';b.onclick=()=>{fn&&fn();$('toast').classList.remove('on')};$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),btn?6000:2600)}
+
+/* ---------- one click handler for everything ---------- */
+document.addEventListener('click',ev=>{
+ const el=ev.target.closest('[data-go],[data-open],[data-edit],[data-new],[data-newtype],[data-type],[data-tag],[data-kind],[data-ins],[data-pick],[data-world],[data-act],a.wl');
+ if(!el)return;const d=el.dataset;
+ if(el.matches('a.wl')){ev.preventDefault();const e=byTitle(d.t);go(e?'e/'+e.id:'new/'+encodeURIComponent(d.t));return}
+ if(d.go){go(d.go);return}
+ if(d.open){go('e/'+d.open);return}
+ if(d.edit){go('edit/'+d.edit);return}
+ if(d.new!==undefined){go('new/'+encodeURIComponent(d.new));return}
+ if(d.newtype){ui.type=d.newtype;go('new');return}
+ if(d.type){ui.type=d.type;renderList();return}
+ if(d.tag){ui.q=d.tag;ui.type='all';go('wiki');return}
+ if(d.kind){draftType=d.kind;document.querySelectorAll('#kinds .chip').forEach(c=>c.classList.toggle('on',c.dataset.kind===d.kind));drawFields({});return}
+ if(d.ins){insertAt($('body'),d.ins);return}
+ if(d.pick){pick(d.pick);return}
+ if(d.world){S.current=d.world;ui.type='all';ui.q='';save();route();toast('Opened '+W().name);return}
+ const w=W();
+ switch(d.act){
+  case 'sort':ui.sort=ui.sort==='az'?'recent':'az';S.ui.sort=ui.sort;save();renderList();break;
+  case 'cancel':history.length>1?history.back():go('wiki');break;
+  case 'addfield':{const i=$('newField'),k=i.value.trim();if(!k)break;const vals={};document.querySelectorAll('.fld').forEach(x=>vals[x.dataset.k]=x.value);if(!(k in vals))vals[k]=' ';drawFields(vals);const n=[...document.querySelectorAll('.fld')].find(x=>x.dataset.k===k);if(n){n.value=n.value.trim();n.focus()}break}
+  case 'dup':{const src=w.entries[d.id];let t=src.title+' (copy)',n=2;while(byTitle(t))t=src.title+' (copy '+n+++')';const id=uid();w.entries[id]={...JSON.parse(JSON.stringify(src)),id,title:t,created:now(),updated:now()};save();go('edit/'+id);break}
+  case 'del':{const e=w.entries[d.id];ask('Delete “'+e.title+'”?','Links to it will turn orange. You can undo right after.','Delete',()=>{delete w.entries[e.id];save();go('wiki');toast('Deleted '+e.title,'Undo',()=>{w.entries[e.id]=e;save();go('e/'+e.id)})});break}
+  case 'spark':renderSpark(true);break;
+  case 'keepspark':{let t='Story idea',n=2;while(byTitle(t))t='Story idea '+n++;const id=uid();w.entries[id]={id,type:'story',title:t,summary:plain(spark),fields:{Status:'Idea'},body:spark,tags:['spark'],created:now(),updated:now()};save();go('edit/'+id);break}
+  case 'newworld':askText('New world','Name','','Create',name=>{const nw=blankWorld(name);S.worlds[nw.id]=nw;S.current=nw.id;ui.type='all';ui.q='';save();go('wiki');route()});break;
+  case 'delworld':{if(Object.keys(S.worlds).length<2){toast('This is your only world. Make another one first.');break}ask('Delete “'+w.name+'”?','All '+entries().length+' entries in it will be gone. Save a backup first if you might want it back.','Delete world',()=>{const old=w;delete S.worlds[old.id];S.current=Object.keys(S.worlds)[0];save();route();toast('Deleted '+old.name,'Undo',()=>{S.worlds[old.id]=old;S.current=old.id;save();route()})});break}
+  case 'export':exportBackup();break;
+  case 'copy':copyBackup();break;
+  case 'import':importDialog();break;
+  case 'pickfile':$('fileIn').click();break;
+  case 'dopaste':{const v=$('paste').value.trim();if(v)restore(v);break}
+ }
+});
+$('fab').onclick=()=>go('new');
+$('brand').onclick=()=>go('world');
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('scrim').classList.contains('on'))closeDlg();
+ if((e.ctrlKey||e.metaKey)&&e.key==='s'&&$('ed')){e.preventDefault();$('ed').requestSubmit()}
+ if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&$('q')){e.preventDefault();$('q').focus()}
+});
+window.addEventListener('pagehide',save);
+window.appToast=m=>toast(m);
+route();
+}
+</script>
+</body>
+</html>
