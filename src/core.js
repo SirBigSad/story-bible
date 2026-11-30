@@ -373,6 +373,27 @@ const FIELD_HINTS={
  wielder:'Who uses it.','made by':'Who made it.',material:'What it is made of.',powers:'Anything special it can do.',
  purpose:'What it is used for.',uses:'What people use it for.',dangers:'What can go wrong.',school:'What tradition it belongs to.',effect:'What happens when it is cast.',range:'How far it reaches.'
 };
+/* examples shown inside each empty box */
+const FIELD_EXAMPLES={
+ role:'e.g. Smuggler captain, spymaster',species:'e.g. Human, half-elf, river spirit',born:'e.g. 288 AS',died:'e.g. 340 AS, or leave empty',status:'e.g. Alive, missing, exiled, wanted',affiliation:'e.g. [[The Iron Circle]], House Varn',home:'e.g. [[Highmoor]]',appearance:'e.g. Tall, salt-grey braid, a scar through one eyebrow',
+ region:'e.g. The Shattered Coast',kind:'e.g. Free port, ruined fortress, holy grove',founded:'e.g. 112 AS',population:'e.g. About 40,000, mostly fisherfolk',ruler:'e.g. [[The Iron Circle]]',climate:'e.g. Foggy, cold summers, violent winter storms',
+ leader:'e.g. [[Lord Aldric]]',base:'e.g. [[Highmoor]]',goal:'e.g. Control every harbor on the coast',allies:'e.g. [[The Free Cities]]',rivals:'e.g. The Crown, the temple',
+ habitat:'e.g. Deep caves, coastal reefs',diet:'e.g. Fish and carrion',size:'e.g. Size of a horse',danger:'e.g. Harmless unless cornered',
+ owner:'e.g. [[Elena Voss]]',origin:'e.g. Forged in [[the old capital]] long ago',power:'e.g. Points toward what you fear losing',
+ category:'e.g. Magic, religion, history',known_by:'e.g. Only the high priests',
+ year:'e.g. 312 AS',date:'e.g. 3 Frostmoot 312 AS',location:'e.g. [[Highmoor]]',who_was_there:'e.g. [[Elena Voss]], [[Lord Aldric]]',outcome:'e.g. The guild seizes the harbor',
+ pov:'e.g. [[Elena Voss]]',setting:'e.g. [[Highmoor]], the winter of 312 AS',theme:'e.g. What we owe each other',
+ source:'e.g. Blood, starlight, bargains with the sea',cost:'e.g. A memory for every spell',limits:'e.g. Cannot raise the dead or work over running water',who_can_use_it:'e.g. Only those born during a storm',known_effects:'e.g. Calming waves, finding lost things',
+ deities:'e.g. The Drowned Mother, the Lantern God',beliefs:'e.g. The sea keeps the souls of the drowned',rites:'e.g. Lanterns floated out on the longest night',holy_places:'e.g. [[the old capital]]',followers:'e.g. Most of the dockfolk',
+ domain:'e.g. Storms and second chances',symbol:'e.g. A broken anchor',worshipped_by:'e.g. Sailors and widows',temperament:'e.g. Generous, but never forgets a slight',
+ spoken_in:'e.g. [[the old capital]], once',script:'e.g. Hooked runes, read right to left',sounds:'e.g. Soft, full of hissing s sounds',sample_phrase:'e.g. "Velis soren" (the tide keeps promises)',
+ homeland:'e.g. [[Highmoor]]',values:'e.g. Loyalty, paying your debts',customs:'e.g. Never whistle on a boat',food:'e.g. Smoked eel, black bread',dress:'e.g. Oilskin coats, knotted bracelets',
+ class:'e.g. Two-masted smuggling sloop',captain:'e.g. [[Elena Voss]]',crew:'e.g. Twelve, mostly runaways',home_port:'e.g. [[Highmoor]]',built:'e.g. 290 AS',
+ wielder:'e.g. [[Lord Aldric]]',made_by:'e.g. The last smith of Varun',material:'e.g. Sea-glass and black iron',powers:'e.g. Cuts through any rope',
+ purpose:'e.g. Customs house and debt prison',uses:'e.g. Brewed into a sleeping tea',dangers:'e.g. Poisonous if eaten raw',school:'e.g. Stormweaving',effect:'e.g. Turns the next wave aside',range:'e.g. As far as you can see the water',
+ motto:'e.g. "Every debt is paid"',age:'e.g. 34',title:'e.g. Guildmaster',family:'e.g. [[Mira Voss]] (mother)',occupation:'e.g. Net-mender',personality:'e.g. Dry humor, slow to trust, fiercely loyal'
+};
+function fieldExample(type,field){const own=(K(type).hints||{})[field]||((W().kindHints||{})[type]||{})[field];const ex=FIELD_EXAMPLES[field.toLowerCase().replace(/\s+/g,'_')];if(ex)return ex;if(own)return own;const h=FIELD_HINTS[field.toLowerCase()];if(h)return h;return DATE_FIELD.test(field)?'e.g. 312 AS':'Describe the '+field.toLowerCase()}
 function fieldHint(type,field){const k=K(type);const own=(k.hints||{})[field]||((W().kindHints||{})[type]||{})[field];return own||FIELD_HINTS[field.toLowerCase()]||''}
 
 /* ---------- ripple check: when an entry changes, linked entries may need a look ---------- */

@@ -52,7 +52,7 @@ VIEW.web=function(r){
  mainPane.innerHTML=`${atlasTabs('web')}
  <div class="chips">${Object.entries(ks).filter(([k])=>counts[k]).map(([k,t])=>`<button class="chip${webUi.kinds.has(k)?' on':''}" data-a="wkind" data-k="${k}" style="--c:${t.color}"><i style="background:${t.color}"></i>${esc(t.plural)}</button>`).join('')}
  <button class="chip${webUi.links?' on':''}" data-a="wlinks">Text links</button>${focus?`<button class="chip on" data-a="wdepth">${webUi.depth===1?'Close links':'2 steps out'}</button><button class="chip" data-go="web">Show everything</button>`:''}</div>
- <div class="pz" id="wvp"><div class="hint">${focus?'Around '+esc(W().entries[focus].title):'Tap a dot to see its connections'}</div><div class="pz-in" id="win"></div>${pzTools}<div id="wsheet"></div></div>
+ <div class="pz" id="wvp"><div class="pzhint">${focus?'Around '+esc(W().entries[focus].title):'Tap a dot to see its connections'}</div><div class="pz-in" id="win"></div>${pzTools}<div id="wsheet"></div></div>
  <p class="note">Arrows are relationships you set in the editor; dashed lines are [[links]] in the text; coloured lines are faction stances. Drag dots to tidy the web.</p>`;
  drawWeb(focus);
 };
@@ -139,7 +139,7 @@ VIEW.map=function(r){
  mainPane.innerHTML=`${atlasTabs('maps')}<div class="row" style="margin-bottom:6px"><h2 class="v grow" style="margin:0">${esc(m.name)}</h2>${up?`<button class="btn sm ghost" data-go="map/${up.id}">↑ ${esc(up.name)}</button>`:''}<button class="ibtn" data-a="mapmenu" aria-label="Map options">${icon('dots',20)}</button></div>
  ${owner?`<p class="note" style="margin:0 0 6px">Map of ${mini(owner)}</p>`:''}
  <div class="chips">${Object.entries(MODES).map(([k,[l]])=>`<button class="chip${mapUi.mode===k?' on':''}" data-a="mapmode" data-k="${k}">${l}</button>`).join('')}</div>
- <div class="pz${mapUi.mode!=='view'?' edit':''}" id="mvp"><div class="hint">${esc(MODES[mapUi.mode][1])}</div><div class="pz-in" id="min" style="width:${m.w}px;height:${m.h}px"><img data-asset="${esc(m.img)}" width="${m.w}" height="${m.h}" alt="${esc(m.name)}"><svg class="shapes" id="mshapes" width="${m.w}" height="${m.h}" viewBox="0 0 ${m.w} ${m.h}"></svg><div id="mpins"></div></div>${pzTools}<div id="mmeasure"></div><div id="msheet"></div></div>
+ <div class="pz${mapUi.mode!=='view'?' edit':''}" id="mvp"><div class="pzhint">${esc(MODES[mapUi.mode][1])}</div><div class="pz-in" id="min" style="width:${m.w}px;height:${m.h}px"><img data-asset="${esc(m.img)}" width="${m.w}" height="${m.h}" alt="${esc(m.name)}"><svg class="shapes" id="mshapes" width="${m.w}" height="${m.h}" viewBox="0 0 ${m.w} ${m.h}"></svg><div id="mpins"></div></div>${pzTools}<div id="mmeasure"></div><div id="msheet"></div></div>
  <div class="sec"><h4 id="mcount"></h4><div id="mlist"></div></div>`;
  hydrate(mainPane);
  const inner=$('min');

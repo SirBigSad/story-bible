@@ -248,7 +248,7 @@ function drawFields(vals){
  box.querySelectorAll('.fld').forEach(i=>{cur[i.dataset.k]=i.value});
  const keys=[...K(EDIT.type).fields];
  for(const k of Object.keys(cur))if(!keys.includes(k)&&String(cur[k]).trim())keys.push(k);
- box.innerHTML=keys.map(k=>{const h=fieldHint(EDIT.type,k);return `<label class="f"><span>${esc(k)}</span><input class="in fld" data-k="${esc(k)}" value="${esc(cur[k]||'')}">${h?`<small class="hint">${esc(h)}</small>`:''}</label>`}).join('')+
+ box.innerHTML=keys.map(k=>{const h=fieldHint(EDIT.type,k);return `<label class="f"><span>${esc(k)}</span><input class="in fld" data-k="${esc(k)}" value="${esc(cur[k]||'')}" placeholder="${esc(fieldExample(EDIT.type,k))}">${h?`<small class="hint">${esc(h)}</small>`:''}</label>`}).join('')+
   `<label class="f"><span>Add a field</span><div class="row" style="flex-wrap:nowrap"><input class="in" id="newField" placeholder="e.g. Motto"><button type="button" class="btn" data-a="addfield">Add</button></div></label>`;
 }
 const pickBtn=(id,empty)=>{const t=W().entries[id];return t?`<i class="dot" style="background:${K(t.type).color}"></i>${esc(t.title)}`:esc(empty||'Choose…')};
