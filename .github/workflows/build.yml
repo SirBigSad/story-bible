@@ -28,10 +28,10 @@ jobs:
           set -e
           P=android/app/src/main
           J=$P/java/com/sirbigsad/storybible
-          mkdir -p $J $P/assets $P/res/mipmap-xxxhdpi $P/res/mipmap-xxhdpi $P/res/mipmap-xhdpi $P/res/mipmap-hdpi $P/res/mipmap-mdpi
+          mkdir -p $J $P/assets
           cp story-bible.html $P/assets/index.html
           cp android/release.p12 android/app/release.p12
-          python3 -c "from PIL import Image;im=Image.open('icon.png').convert('RGBA');[im.resize((s,s),Image.LANCZOS).save('$P/res/mipmap-'+d+'/ic_launcher.png') for s,d in [(192,'xxxhdpi'),(144,'xxhdpi'),(96,'xhdpi'),(72,'hdpi'),(48,'mdpi')]]"
+          cp -r android/icons/. $P/res/
           cat > android/settings.gradle <<'EOF2'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
