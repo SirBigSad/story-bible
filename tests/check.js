@@ -10,7 +10,7 @@ const js=scripts.join('\n');
 const acts=new Set([...html.matchAll(/data-a="([a-z]+)"/g)].map(m=>m[1]));
 const missing=[...acts].filter(a=>!new RegExp('ACT\\.'+a+'\\s*=').test(js));
 if(missing.length)throw new Error('buttons with no action: '+missing.join(', '));
-for(const v of ['list','welcome','e','edit','new','write','story','scene','read','atlas','web','maps','map','timeline','more','spark','names','check','world','kinds','calendar','sync'])
+for(const v of ['list','welcome','e','edit','new','write','story','scene','read','atlas','web','maps','map','timeline','more','spark','names','check','world','kinds','calendar','sync','tree','board','arc','revise','places','factions','secrets','guide','foundations','health','gen','look','publish'])
   if(!new RegExp('VIEW\\.'+v+'\\s*=').test(js))throw new Error('missing view '+v);
 for(const id of ['listPane','mainPane','tabsTop','tabsBottom','fab','scrim','dlg','toast','fileIn','imgIn','syncDot'])
   if(!html.includes('id="'+id+'"'))throw new Error('missing element #'+id);

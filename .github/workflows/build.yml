@@ -112,6 +112,7 @@ jobs:
               private WebView web;
               private ValueCallback<Uri[]> fileCb;
               private String pendingBackup;
+              private byte[] pendingBytes;
 
               @Override
               protected void onCreate(Bundle state) {
@@ -142,6 +143,7 @@ jobs:
                           fileCb = cb;
                           Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                           i.addCategory(Intent.CATEGORY_OPENABLE);
+                          if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                           String type = "*/*";
                           String[] acc = p.getAcceptTypes();
                           if (acc != null && acc.length > 0 && acc[0] != null && acc[0].contains("/")) type = acc[0];
@@ -156,7 +158,7 @@ jobs:
                       @JavascriptInterface
                       public void saveFile(String name, String mime, String text) {
                           runOnUiThread(() -> {
-                              pendingBackup = text;
+                              if (text != null) { pendingBackup = text; pendingBytes = null; }
                               Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                               i.addCategory(Intent.CATEGORY_OPENABLE);
                               i.setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
@@ -166,6 +168,11 @@ jobs:
                       }
                       @JavascriptInterface
                       public void saveBackup(String name, String text) { saveFile(name, "application/json", text); }
+                      @JavascriptInterface
+                      public void saveBase64(String name, String mime, String b64) {
+                          pendingBytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                          saveFile(name, mime, null);
+                      }
                   }, "Android");
                   setContentView(web);
                   if (state != null) web.restoreState(state);
@@ -180,17 +187,25 @@ jobs:
               protected void onActivityResult(int req, int res, Intent data) {
                   super.onActivityResult(req, res, data);
                   if (req == PICK_FILE && fileCb != null) {
-                      Uri u = (res == RESULT_OK && data != null) ? data.getData() : null;
-                      fileCb.onReceiveValue(u != null ? new Uri[]{u} : null);
+                      Uri[] out = null;
+                      if (res == RESULT_OK && data != null) {
+                          if (data.getClipData() != null) {
+                              int n = data.getClipData().getItemCount();
+                              out = new Uri[n];
+                              for (int k = 0; k < n; k++) out[k] = data.getClipData().getItemAt(k).getUri();
+                          } else if (data.getData() != null) out = new Uri[]{data.getData()};
+                      }
+                      fileCb.onReceiveValue(out);
                       fileCb = null;
                   } else if (req == SAVE_FILE) {
-                      if (res == RESULT_OK && data != null && data.getData() != null && pendingBackup != null) {
+                      if (res == RESULT_OK && data != null && data.getData() != null && (pendingBackup != null || pendingBytes != null)) {
                           try (OutputStream o = getContentResolver().openOutputStream(data.getData(), "wt")) {
-                              o.write(pendingBackup.getBytes(StandardCharsets.UTF_8));
+                              o.write(pendingBytes != null ? pendingBytes : pendingBackup.getBytes(StandardCharsets.UTF_8));
                               toast("Saved");
                           } catch (Exception e) { toast("Could not save the backup"); }
                       }
                       pendingBackup = null;
+                      pendingBytes = null;
                   }
               }
 

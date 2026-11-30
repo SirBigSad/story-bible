@@ -30,7 +30,8 @@ VIEW.story=function(r){
  const name=id=>{const x=W().entries[id];return x?x.title:''};
  mainPane.innerHTML=`<div class="wrap"><button class="backbtn" data-go="write">‹ Write</button>
  <div class="art-head">${icBox(e,52)}<div class="grow"><div class="kind">Story</div><h1 class="t">${esc(e.title)}</h1>${e.summary?`<p class="sum">${inline(e.summary)}</p>`:''}</div></div>
- <div class="row"><button class="btn" data-go="e/${e.id}">Story notes</button><button class="btn" data-go="read/${e.id}">Read it all</button><button class="btn ghost" data-a="exportms" data-id="${e.id}">Export text</button></div>
+ <div class="row"><button class="btn" data-go="board/${e.id}">${icon('board',18)}Plot board</button><button class="btn" data-go="e/${e.id}">Story notes</button><button class="btn" data-go="read/${e.id}">Read it all</button><button class="btn ghost" data-a="exportdlg" data-id="${e.id}">Export</button></div>
+ ${storyExtrasHTML(e)}
  <div class="box" style="margin-top:14px"><div class="row"><span class="grow">${plural(n,'word')}${e.target?' of '+(+e.target).toLocaleString():''}</span><button class="btn sm" data-a="target" data-id="${e.id}">${e.target?'Change target':'Set a word target'}</button></div>${e.target?`<div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,n/e.target*100)}%"></i></div>`:''}</div>
  ${e.chapters.map((ch,ci)=>`<div class="chap"><div class="chap-h"><b>${esc(ch.title)}</b><span class="note">${plural(ch.scenes.reduce((m,s)=>m+words(s.text),0),'word')}</span>
   <button class="ibtn" data-a="chup" data-i="${ci}" aria-label="Move chapter up"${ci?'':' disabled'}>↑</button><button class="ibtn" data-a="chmenu" data-i="${ci}" aria-label="Chapter options">${icon('dots',18)}</button></div>
@@ -60,7 +61,7 @@ function moveScene(c,i,dir){const e=curStory();const chs=e.chapters;const ch=chs
 ACT.scup=el=>moveScene(+el.dataset.c,+el.dataset.i,-1);
 ACT.scdown=el=>moveScene(+el.dataset.c,+el.dataset.i,1);
 function manuscript(e){return '# '+e.title+'\n\n'+(e.chapters||[]).map(ch=>'## '+ch.title+'\n\n'+ch.scenes.map(s=>plain(s.text)?s.text.replace(LINK,(m,t,sh)=>sh||t):'').filter(Boolean).join('\n\n⁂\n\n')).join('\n\n\n')}
-ACT.exportms=el=>{const e=W().entries[el.dataset.id];saveFile(e.title.replace(/[^\w\- ]+/g,'').trim()+'.txt','text/plain',manuscript(e))};
+
 
 VIEW.read=function(r){
  const e=W().entries[r.a];if(!e)return false;
@@ -87,23 +88,26 @@ VIEW.scene=function(r){
  <div class="f"><span class="flab">Who's in it</span><div id="scCast"></div></div>
  <label class="f"><span>What happens (for the outline)</span><input class="in" id="scSum" value="${esc(sc.summary)}" placeholder="One line: what changes in this scene?"></label></div>
  ${editorHTML('scText',sc.text,'Write the scene… Type [[ to link a character or place.',{scene:true})}
- <div class="row nofocus" style="margin-top:14px"><button class="btn ghost danger" data-a="scdel">Delete scene</button></div></div>`;
- drawCast();
+ <div class="nofocus">${sceneExtrasHTML(e,sc)}</div>
+ <div class="row nofocus" style="margin-top:14px"><button class="btn" data-a="sprint">${icon('timer',18)} Writing sprint</button><span class="spacer"></span><button class="btn ghost danger" data-a="scdel">Delete scene</button></div></div>`;
+ drawCast();drawSceneNotes();
  mountEditor('scText',{kind:'scene',self:'',onChange:sceneDirty});
  for(const id of ['scTitle','scSum'])$(id).addEventListener('input',sceneDirty);
- for(const id of ['scPov','scPlace'])$(id).addEventListener('change',sceneDirty);
+ for(const id of ['scPov','scPlace','scBeat'])if($(id))$(id).addEventListener('change',sceneDirty);
+ $('scPov').addEventListener('change',drawArcNotes);
+ const ex=$('sceneExtras');if(ex)ex.addEventListener('input',ev=>{const d=ev.target.dataset;if(d.arc!==undefined){SCN.sc.arcNotes=SCN.sc.arcNotes||{};SCN.sc.arcNotes[d.arc]=ev.target.value;sceneDirty()}});
  leaving=flushScene;
 };
 function drawCast(){
  const sc=SCN.sc;$('scCast').innerHTML=sc.cast.map(id=>W().entries[id]).filter(Boolean).map(x=>`<span class="mini"><i class="dot" style="background:${K(x.type).color}"></i>${esc(x.title)}<button class="ibtn" style="min-width:28px;min-height:28px" data-a="castdel" data-id="${x.id}" aria-label="Remove">✕</button></span>`).join('')+`<button class="btn sm" data-a="castadd">+ Add</button>`;
 }
-ACT.castadd=()=>pickEntry('Who is in this scene?',{prefer:'character',filter:x=>!SCN.sc.cast.includes(x.id)},id=>{SCN.sc.cast.push(id);drawCast();sceneDirty()});
-ACT.castdel=el=>{SCN.sc.cast=SCN.sc.cast.filter(x=>x!==el.dataset.id);drawCast();sceneDirty()};
+ACT.castadd=()=>pickEntry('Who is in this scene?',{prefer:'character',filter:x=>!SCN.sc.cast.includes(x.id)},id=>{SCN.sc.cast.push(id);drawCast();drawArcNotes();sceneDirty()});
+ACT.castdel=el=>{SCN.sc.cast=SCN.sc.cast.filter(x=>x!==el.dataset.id);drawCast();drawArcNotes();sceneDirty()};
 ACT.scstat=el=>{SCN.sc.status=el.dataset.s;document.querySelectorAll('#scStatus .chip').forEach(c=>c.classList.toggle('on',c.dataset.s===el.dataset.s));sceneDirty()};
 function sceneDirty(){if(!SCN)return;SCN.dirty=true;clearTimeout(SCN.t);const w=edWrap();if(w)w.querySelector('.saved').textContent='Saving…';SCN.t=setTimeout(flushScene,700)}
 function flushScene(){
  if(!SCN||!$('scText'))return;clearTimeout(SCN.t);const sc=SCN.sc;
- const next={title:$('scTitle').value.trim()||'Untitled scene',summary:$('scSum').value,pov:$('scPov').value,place:$('scPlace').value,text:$('scText').value};
+ const next={title:$('scTitle').value.trim()||'Untitled scene',summary:$('scSum').value,pov:$('scPov').value,place:$('scPlace').value,text:$('scText').value,beat:$('scBeat')?$('scBeat').value:(sc.beat||'')};
  const changed=SCN.dirty||Object.keys(next).some(k=>sc[k]!==next[k]);
  if(!changed)return;
  Object.assign(sc,next);SCN.dirty=false;

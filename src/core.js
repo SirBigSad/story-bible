@@ -35,6 +35,15 @@ const ICONS={
  name:'M4 7V5h16v2M9 5v14M15 19h-6M14 12h6M17 12v7',
  cal:'M7 3v3M17 3v3M4 8h16M5 5h14v15H5zM8 12h8M8 16h5',
  gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1',
+ bulb:'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z',
+ spark2:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
+ tree:'M12 4v4M6 12V9h12v3M6 12v3M18 12v3M9 4h6M3 15h6v5H3zM15 15h6v5h-6z',
+ lock:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+ clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+ board:'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z',
+ ruler:'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
+ timer:'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M10 2h4',
+ upload:'M12 16V4M7 9l5-5 5 5M4 20h16',
  shapes:'M4 4h7v7H4zM17.5 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM7.5 14L11 20H4zM14 14h7v7h-7z'
 };
 const KIND_ICONS=['character','place','faction','creature','item','lore','event','story','note','magic','sun','speech','crown','sword','leaf','gem','mask','tower','ship','scroll','map'];
@@ -93,13 +102,13 @@ const kindBox=(type,s=36)=>{const k=K(type);return `<span class="ic" style="widt
 /* ---------- storage ---------- */
 const KEY='storyBible.v1';
 let S;
-function blankWorld(name){return{id:uid(),name:name||'New world',desc:'',created:now(),mtime:now(),entries:{},kinds:{},kindFields:{},hiddenKinds:[],cal:{eras:[]},maps:[],styles:[],tomb:{},ignored:[]}}
+function blankWorld(name){return{id:uid(),name:name||'New world',desc:'',created:now(),mtime:now(),entries:{},kinds:{},kindFields:{},hiddenKinds:[],cal:{eras:[],months:[],weekdays:[],moons:[],holidays:[],now:''},maps:[],styles:[],tomb:{},ignored:[],tables:[],stances:{},found:{},review:[],kindHints:{},travel:{unit:'km',walk:30,horse:60,ship:150}}}
 function migrate(d){
  d.v=2;d.ui=d.ui||{};d.ui.recent=d.ui.recent||{};d.ui.daily=d.ui.daily||{};if(!d.ui.goal)d.ui.goal=500;d.tombWorlds=d.tombWorlds||{};
  for(const w of Object.values(d.worlds)){
   for(const [k,v] of Object.entries(blankWorld()))if(w[k]===undefined&&k!=='id')w[k]=Array.isArray(v)?[]:(v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v);
-  w.mtime=w.mtime||w.created||now();if(!w.cal.eras)w.cal.eras=[];
-  for(const e of Object.values(w.entries)){e.fields=e.fields||{};e.tags=e.tags||[];e.rels=e.rels||[];e.imgs=e.imgs||[];e.body=e.body||'';e.summary=e.summary||'';e.updated=e.updated||now();if(e.type==='story'&&!e.chapters)e.chapters=[]}
+  w.mtime=w.mtime||w.created||now();for(const k of ['eras','months','weekdays','moons','holidays'])if(!w.cal[k])w.cal[k]=[];if(w.cal.now===undefined)w.cal.now='';for(const m of w.maps){m.shapes=m.shapes||[]}
+  for(const e of Object.values(w.entries)){e.fields=e.fields||{};e.tags=e.tags||[];e.rels=e.rels||[];e.imgs=e.imgs||[];e.body=e.body||'';e.summary=e.summary||'';e.updated=e.updated||now();for(const k of ['secrets','accounts','titles','pop'])if(!e[k])e[k]=[];if(e.type==='story'){if(!e.chapters)e.chapters=[];if(!e.arcs)e.arcs={}}}
  }
  return d;
 }
@@ -177,7 +186,7 @@ function md(src){
 }
 const plain=s=>String(s||'').replace(LINK,(m,t,sh)=>sh||t).replace(/[#*>_]/g,'').replace(/\s+/g,' ').trim();
 function linkNames(s){const r=new Set();for(const m of String(s||'').matchAll(LINK))r.add(norm(m[1]));return r}
-function entryText(e){return [e.summary,e.body,...Object.values(e.fields||{})].join('\n')}
+function entryText(e){return [e.summary,e.body,...Object.values(e.fields||{}),...(e.accounts||[]).map(a=>a.source+'\n'+a.text),...(e.secrets||[]).map(s=>s.text)].join('\n')}
 function linksIn(e){return linkNames(entryText(e))}
 function backlinks(e){const t=norm(e.title);return entries().filter(x=>x.id!==e.id&&linksIn(x).has(t))}
 /* neighbours for the web and filters: text links and relationships, both directions */
@@ -190,17 +199,29 @@ function neighbours(e){
 
 /* ---------- calendar: eras turn "312 AS" into a point on one line ---------- */
 const DATE_FIELD=/^(year|date|born|died|founded|built|crowned|began|ended|start|end|written|discovered|destroyed)$|year|date/i;
+/* a date can be "312", "312 AS", or with your months: "3 Frostmoot 312 AS". Months make dates sort within a year. */
+const yearLen=()=>{const ms=W().cal.months||[];const n=ms.reduce((a,m)=>a+(+m.days||0),0);return n||365};
+function monthIndex(s){const ms=W().cal.months||[];let best=-1,bl=0;ms.forEach((m,i)=>{if(m.name&&m.name.length>bl&&new RegExp('(^|[^a-z\\u00C0-\\uFFFF])'+escRe(m.name)+'([^a-z\\u00C0-\\uFFFF]|$)','i').test(s)){best=i;bl=m.name.length}});return best}
 function parseDate(v){
- const s=String(v||'');const m=s.match(/-?\d[\d,]*(\.\d+)?/);if(!m)return null;
- const n=parseFloat(m[0].replace(/,/g,''));const rest=s.replace(m[0],' ');
+ const s=String(v||'');const nums=[...s.matchAll(/-?\d[\d,]*(\.\d+)?/g)];if(!nums.length)return null;
+ const mi=monthIndex(s);let yi=0,day=0;
+ if(mi>=0&&nums.length>=2){yi=nums.length-1;day=parseFloat(nums[0][0])}
+ const n=parseFloat(nums[yi][0].replace(/,/g,''));let rest=s;nums.forEach(m=>{rest=rest.replace(m[0],' ')});
  let era=null;
  for(const e of W().cal.eras||[]){if(e.abbr&&new RegExp('(^|[^a-z])'+escRe(e.abbr)+'([^a-z]|$)','i').test(rest)){era=e;break}}
- const abs=era?(+era.start||0)+(era.dir<0?-n:n):n;
- return{abs,n,era};
+ const yr=era?(+era.start||0)+(era.dir<0?-n:n):n;
+ let frac=0;if(mi>=0){const ms=W().cal.months;let d=0;for(let i=0;i<mi;i++)d+=+ms[i].days||0;d+=Math.max(0,(day||1)-1);frac=d/yearLen()}
+ return{abs:yr+frac,year:yr,n,era,month:mi,day:mi>=0?(day||1):0};
 }
+/* the same moment written in every era, e.g. "312 AS = 952 by the Imperial reckoning" */
+function inEra(abs,e){const y=Math.floor(abs);const n=e.dir<0?(+e.start||0)-y:y-(+e.start||0);return n}
+function age(e,atAbs){const b=dateField(e,/^born$/i);if(b===null)return null;const d=dateField(e,/^died$/i);if(d!==null&&atAbs>d)return{dead:true,age:Math.floor(d-b)};const a=Math.floor(atAbs-b);return a>=0?{age:a}:null}
+function dateField(e,re){for(const [k,v] of Object.entries(e.fields||{}))if(re.test(k)){const d=parseDate(v);if(d)return d.abs}return null}
+const storyNow=()=>{const d=parseDate(W().cal.now);return d?d.abs:null};
 function eraOf(abs){
  /* the era whose range holds this year: forward eras run from start up, backward ones from start down */
- let best=null;for(const e of W().cal.eras||[]){const st=+e.start||0;if(e.dir<0?abs<=st:abs>=st){if(!best||Math.abs(abs-st)<Math.abs(abs-(+best.start||0)))best=e}}
+ let best=null;for(const e of W().cal.eras||[]){const st=+e.start||0;if(e.dir<0?abs<st:abs>=st){if(!best||Math.abs(abs-st)<Math.abs(abs-(+best.start||0)))best=e}}
+ if(!best)for(const e of W().cal.eras||[])if(e.dir<0&&abs<=(+e.start||0))best=e;
  return best;
 }
 
@@ -210,7 +231,7 @@ const ui={q:'',type:'all',sort:'az'};
 const listPane=$('listPane'),mainPane=$('mainPane');
 const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
 function parse(){const p=location.hash.slice(1).split('/').map(decodeURIComponent);return{v:p[0]||'wiki',a:p[1],b:p[2],c:p[3]}}
-const TABS=[['wiki','Wiki','lore',['wiki','e','edit','new']],['write','Write','story',['write','story','scene','read']],['atlas','Atlas','map',['atlas','web','maps','map']],['timeline','Timeline','event',['timeline']],['more','More','dots',['more','spark','names','check','world','kinds','calendar','sync','goal']]];
+const TABS=[['wiki','Wiki','lore',['wiki','e','edit','new','tree']],['write','Write','story',['write','story','scene','read','board','arc','revise']],['atlas','Atlas','map',['atlas','web','maps','map','places','factions']],['timeline','Timeline','event',['timeline']],['more','More','dots',['more','spark','names','check','world','kinds','calendar','sync','guide','foundations','health','gen','tables','secrets','look','publish']]];
 function tabOf(v){const t=TABS.find(t=>t[3].includes(v));return t?t[0]:'wiki'}
 function drawTabs(active){
  const html=TABS.map(([k,l,ic])=>`<button class="tab${active===k?' on':''}" data-go="${k}">${icon(ic,22,active===k?'#8fd4c1':'#9c95ab')}<span>${l}</span></button>`).join('');
@@ -252,12 +273,13 @@ function pickEntry(title,opts,fn){
  const q=$('pkq'),l=$('pkl');
  const draw=()=>{const s=norm(q.value);let list=entries().filter(e=>(!opts.filter||opts.filter(e))&&(!s||norm(e.title).includes(s)));
   list.sort((a,b)=>(opts.prefer&&(b.type===opts.prefer)-(a.type===opts.prefer))||a.title.localeCompare(b.title));
-  l.innerHTML=list.slice(0,60).map(e=>`<button class="card" data-pk="${e.id}">${icBox(e,32)}<div class="grow"><b>${esc(e.title)}</b><em>${esc(K(e.type).label)}</em></div></button>`).join('')+
-  (q.value.trim()&&!byTitle(q.value)?`<button class="card" data-pknew="1">${kindBox(opts.prefer||'note',32)}<div class="grow"><b>Create “${esc(q.value.trim())}”</b><em>New ${esc(K(opts.prefer||'note').label.toLowerCase())}</em></div></button>`:'')||'<p class="note">No entries yet. Type a name to create one.</p>';hydrate(l)};
+  l.innerHTML=(opts.extra?`<button class="card" data-pk="__extra">${icon('note',22)}<div class="grow"><b>${esc(opts.extra.label)}</b></div></button>`:'')+list.slice(0,60).map(e=>`<button class="card" data-pk="${e.id}">${icBox(e,32)}<div class="grow"><b>${esc(e.title)}</b><em>${esc(K(e.type).label)}</em></div></button>`).join('')+
+  (q.value.trim()&&!byTitle(q.value)?`<button class="card" data-pknew="1">${kindBox(kinds()[opts.prefer]?opts.prefer:'note',32)}<div class="grow"><b>Create “${esc(q.value.trim())}”</b><em>New ${esc(K(kinds()[opts.prefer]?opts.prefer:'note').label.toLowerCase())}</em></div></button>`:'')||'<p class="note">No entries yet. Type a name to create one.</p>';hydrate(l)};
  q.oninput=draw;draw();setTimeout(()=>q.focus(),30);
  l.onclick=ev=>{const b=ev.target.closest('[data-pk],[data-pknew]');if(!b)return;
+  if(b.dataset.pk==='__extra'){closeDlg();fn(opts.extra.id);return}
   if(b.dataset.pk){closeDlg();fn(b.dataset.pk)}
-  else{const t=q.value.trim();const id=uid();const type=opts.prefer||'note';W().entries[id]={id,type,title:t,summary:'',fields:{},body:'',tags:[],rels:[],imgs:[],created:now(),updated:now(),...(type==='story'?{chapters:[]}:{})};save();closeDlg();fn(id);toast('Created '+t)}};
+  else{const t=q.value.trim();const id=uid();const type=opts.prefer||'note';W().entries[id]={id,type:kinds()[type]?type:'note',title:t,summary:'',fields:{},body:'',tags:[],rels:[],imgs:[],secrets:[],accounts:[],titles:[],pop:[],created:now(),updated:now(),...(type==='story'?{chapters:[],arcs:{}}:{})};save();closeDlg();fn(id);toast('Created '+t)}};
 }
 let tt;
 function toast(msg,btn,fn){$('toastMsg').textContent=msg;const b=$('toastBtn');b.style.display=btn?'':'none';b.textContent=btn||'';b.onclick=()=>{fn&&fn();$('toast').classList.remove('on')};$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),btn?6000:2600)}
@@ -280,7 +302,7 @@ function sampleWorld(){
  w.sample=true;w.desc='A sample world to show how everything links together. Delete it in World settings whenever you like.';
  w.cal.eras=[{id:uid(),name:'Before the Sundering',abbr:'BS',start:0,dir:-1},{id:uid(),name:'After the Sundering',abbr:'AS',start:0,dir:1}];
  const ids={};
- const add=(type,title,summary,fields,body,tags,extra)=>{const e={id:uid(),type,title,summary,fields:fields||{},body:body||'',tags:tags||[],rels:[],imgs:[],created:now(),updated:now(),...(extra||{})};w.entries[e.id]=e;ids[title]=e.id;return e};
+ const add=(type,title,summary,fields,body,tags,extra)=>{const e={id:uid(),type,title,summary,fields:fields||{},body:body||'',tags:tags||[],rels:[],imgs:[],secrets:[],accounts:[],titles:[],pop:[],created:now(),updated:now(),...(extra||{})};w.entries[e.id]=e;ids[title]=e.id;return e};
  const mara=add('character','Mara Vell','Smuggler captain who owes everyone and trusts no one.',{Role:'Captain of the Gull\'s Debt',Species:'Human',Born:'288 AS',Status:'Alive, wanted',Affiliation:'[[The Salt Guild]] (formerly)',Home:'[[Port Ashen]]'},
   '## Who she is\nMara grew up on the docks of [[Port Ashen]] and ran her first cargo at fourteen. She left [[The Salt Guild]] after [[Harrow Quill]] sold out her crew.\n\n## What she wants\n- To clear her debt before the guild collects it in blood\n- To learn why the [[Tide Compass]] always points her home\n\n> "Every port is a promise someone else made."',['protagonist','sailor']);
  const quill=add('character','Harrow Quill','Guildmaster of the Salt Guild. Patient, polite, ruthless.',{Role:'Guildmaster',Species:'Human',Born:'251 AS',Affiliation:'[[The Salt Guild]]',Home:'[[Port Ashen]]'},
@@ -309,5 +331,83 @@ function sampleWorld(){
    sc('Into the harbor','Mara Vell','Port Ashen',['Mara Vell'],'Mara slips into port under guild lanterns.','The fog came in before the bells did. [[Mara Vell]] kept the *Gull\'s Debt* dark and let the tide carry her past the guild lanterns, one by one.\n\nUnder the piers the [[Glass Eels]] were glowing. That was never a good sign.'),
    sc('An old friend','Mara Vell','Port Ashen',['Mara Vell','Harrow Quill'],'Quill is waiting on the dock with her debt in his hand.','',"Idea")]},
   {id:uid(),title:'Chapter 2: The Compass',scenes:[sc('Needle','Mara Vell','',['Mara Vell'],'The Tide Compass swings toward Old Varun.','','Idea')]}]});
+
+ /* round 3 sample: calendar, cultures, languages, family, titles, secrets, legends, stances */
+ Object.assign(w.cal,{months:['Frostmoot','Thawing','Seedtime','Bloom','Highsun','Harvest','Leaffall','Longnight'].map(n=>({name:n,days:45})),weekdays:['Sunday','Moonday','Tideday','Windday','Fireday','Restday'],moons:[{name:'Pale moon',cycle:30,offset:0}],holidays:[{name:'Night of Lanterns',month:7,day:45},{name:'Guild Day',month:4,day:1}],now:'310 AS'});
+ w.kinds.kculture={label:'Culture',plural:'Cultures',icon:'mask',color:'#ef8fb7',fields:['Homeland','Values','Customs','Food','Dress'],hints:{}};
+ w.kinds.klanguage={label:'Language',plural:'Languages',icon:'speech',color:'#6fc3d6',fields:['Spoken in','Script','Sounds','Sample phrase'],hints:{}};
+ w.found={premise:'A drowned empire where debt is the only law.',tone:'Salt-stained and tense, with warmth between people who have nothing.',unusual:'The sea remembers, and a few can still ask it questions.'};
+ const dock=add('kculture','Ashen Dockfolk','The harbor families of Port Ashen: superstitious, loyal, always owed something.',{Homeland:'[[Port Ashen]]',Values:'Paying debts, keeping secrets',Customs:'Lanterns in every window on the Night of Lanterns',Food:'Smoked eel, black bread'},'',['culture']);dock.nameStyle='coastal';
+ const lang=add('klanguage','Old Varunic','The language of the drowned empire, now spoken only in prayers and curses.',{'Spoken in':'[[Old Varun]], once','Script':'Hooked runes'},'',['language']);
+ lang.words=[['varun','deep city'],['ashka','ash, ruin'],['meltra','debt'],['soren','tide'],['olvash','compass, guide'],['teyl','lantern'],['karuun','storm'],['velis','promise'],['durash','salt'],['emberu','home']].map(([w2,m])=>({w:w2,mean:m,pos:'noun',notes:''}));
+ const orsa=add('character','Orsa Quill','Harrow\'s mother, who turned a fishing co-op into an empire of debts.',{Role:'Former guildmaster',Species:'Human',Born:'220 AS',Died:'290 AS',Affiliation:'[[The Salt Guild]]'},'',['history']);
+ orsa.rels.push({to:ids['Harrow Quill'],label:'parent of'});
+ w.entries[ids['The Salt Guild']].titles.push({id:uid(),name:'Guildmaster of the Salt Guild',holders:[{who:orsa.id,from:'262 AS',to:'290 AS'},{who:ids['Harrow Quill'],from:'290 AS',to:''}]});
+ w.entries[ids['Port Ashen']].pop.push({who:dock.id,pct:70},{who:'',label:'Island traders',pct:20},{who:'',label:'Everyone else',pct:10});
+ w.entries[ids['Port Ashen']].parent='';
+ w.entries[ids['Tide Compass']].secrets.push({id:uid(),text:'The compass was made by [[Mara Vell]]\'s mother, a tidecaller the guild drowned.',knownBy:[ids['Harrow Quill']]});
+ w.entries[ids['The Sundering']].accounts.push({id:uid(),source:'[[The Salt Guild]]\'s official history',text:'An earthquake, nothing more. Talk of tidecallers is superstition spread by people who owe us money.'},{id:uid(),source:'Dockside legend',text:'The sea was asked one question too many, and it answered by taking everything.'});
+ const free=add('faction','The Free Captains','Smugglers and independents who refuse to pay the guild.',{Leader:'Nobody, on purpose',Base:'Wherever the tide allows',Goal:'Open harbors for everyone'},'',['faction']);
+ w.stances[[ids['The Salt Guild'],free.id].sort().join('|')]='war';
+ mara.rels.push({to:free.id,label:'member of'});
  return w;
 }
+
+/* ---------- what each field is asking for ---------- */
+const FIELD_HINTS={
+ role:'What they do: their job or place in society, and their part in the story.',species:'What kind of being they are (human, elf, android…).',born:'When they were born. Use your calendar, like “288 AS”, so it lands on the timeline.',died:'When they died, if they have. Leave empty if alive.',status:'Where they stand right now: alive, missing, exiled, wanted…',affiliation:'Groups, families or factions they belong to. Use [[links]].',home:'Where they live or come from. Link the place.',appearance:'What someone notices first: build, face, clothes, voice, a telling detail.',
+ region:'The larger area this sits in.',kind:'What sort of thing it is (city, ruin, forest; relic, weapon…).',founded:'When it was founded or first settled.',population:'Roughly how many live here, and who.',ruler:'Who is in charge here. Link the person or faction.',climate:'Weather and seasons, and how they shape daily life.',
+ leader:'Who leads it now.',base:'Where it is headquartered.',goal:'What it wants most, in one line.',allies:'Who it works with. Use [[links]].',rivals:'Who it competes or fights with.',
+ habitat:'Where it lives.',diet:'What it eats, and what eats it.',size:'How big it is, compared to something familiar.',danger:'How dangerous it is, and to whom.',
+ owner:'Who has it now.',origin:'Where it came from, or who made it.',power:'What it can do, and what it costs to use.',
+ category:'What area of lore this is (magic, religion, history, science…).','known by':'Who knows about this: everyone, scholars, one secret order…',
+ year:'When it happened. Use your calendar, like “309 AS”.',date:'When it happened. Use your calendar.',location:'Where it happened. Link the place.','who was there':'Who took part. Link each person or faction.',outcome:'What changed because of it.',
+ pov:'Whose eyes the story is told through.',setting:'Where and when the story takes place.',theme:'The question or idea the story keeps circling.',
+ source:'Where the power or belief comes from.',cost:'What it costs to use: price, pain, time, memory…',limits:'What it can never do. Limits make magic interesting.','who can use it':'Who has access, and why not everyone.','known effects':'Things it has been seen to do.',
+ deities:'The gods or powers involved.',beliefs:'What followers hold to be true.',rites:'Rituals, prayers, holy days.','holy places':'Sacred sites. Link places.',followers:'Who believes, and how many.',
+ domain:'What this god rules over.',symbol:'The sign people use for them.','worshipped by':'Who prays to them.',temperament:'How they act toward mortals.',
+ 'spoken in':'Where people speak it.',script:'How it is written, if it is.',sounds:'What it sounds like to outsiders.','sample phrase':'A phrase and its meaning.',
+ homeland:'Where this culture comes from.',values:'What they prize above all.',customs:'Everyday habits, greetings, taboos.',food:'What they eat on an ordinary day and at feasts.',dress:'What they wear and what it signals.',
+ class:'What type of ship or vehicle.',captain:'Who commands it.',crew:'How many, and who.','home port':'Where it is based.',built:'When it was built.',
+ wielder:'Who uses it.','made by':'Who made it.',material:'What it is made of.',powers:'Anything special it can do.',
+ purpose:'What it is used for.',uses:'What people use it for.',dangers:'What can go wrong.',school:'What tradition it belongs to.',effect:'What happens when it is cast.',range:'How far it reaches.'
+};
+function fieldHint(type,field){const k=K(type);const own=(k.hints||{})[field]||((W().kindHints||{})[type]||{})[field];return own||FIELD_HINTS[field.toLowerCase()]||''}
+
+/* ---------- ripple check: when an entry changes, linked entries may need a look ---------- */
+function ripple(e,before){
+ if(!before)return;const changed=before.title!==e.title||before.summary!==e.summary||JSON.stringify(before.fields)!==JSON.stringify(e.fields);if(!changed)return;
+ const w=W();const ids=new Set();for(const x of entries()){if(x.id===e.id)continue;if(linksIn(x).has(norm(e.title))||linksIn(x).has(norm(before.title))||(x.rels||[]).some(r=>r.to===e.id))ids.add(x.id)}
+ w.review=(w.review||[]).filter(r=>!(r.because===e.id&&ids.has(r.id)));for(const id of ids)w.review.push({id,because:e.id,t:now()});
+ if(w.review.length>200)w.review=w.review.slice(-200);
+}
+function reviewFor(id){return (W().review||[]).filter(r=>r.id===id&&W().entries[r.because])}
+
+/* ---------- version history: older copies of entries, kept on this device ---------- */
+async function saveVersion(e){
+ if(!e)return;const key='hist:'+e.id;let list=[];try{list=JSON.parse(await IDB.get(key)||'[]')}catch(x){}
+ const snap=JSON.stringify(e);if(list.length&&list[0].d===snap)return;
+ if(list.length&&now()-list[0].t<5*60000&&e.type==='story'){list[0]={t:now(),d:snap}}else list.unshift({t:now(),d:snap});
+ list=list.slice(0,40);ASSETS.delete(key);await IDB.put(key,JSON.stringify(list));ASSETS.delete(key);
+}
+async function versions(id){ASSETS.delete('hist:'+id);try{const v=JSON.parse(await IDB.get('hist:'+id)||'[]');ASSETS.delete('hist:'+id);return v}catch(e){return[]}}
+
+/* ---------- binary files: .docx and .epub are zip files ---------- */
+function saveBinary(name,mime,bytes){
+ if(typeof Android!=='undefined'&&Android.saveBase64){let b='';for(let i=0;i<bytes.length;i+=0x8000)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));Android.saveBase64(name,mime,btoa(b));return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Saved '+name)}catch(e){toast('Could not save the file here.')}
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){
+ /* files: [{name, data: string|Uint8Array}], stored without compression */
+ const enc=new TextEncoder();const parts=[],cen=[];let off=0;
+ for(const f of files){const nm=enc.encode(f.name);const d=typeof f.data==='string'?enc.encode(f.data):f.data;const c=crc32(d);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+  parts.push(new Uint8Array(h.buffer),nm,d);
+  const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint32(16,c,true);ch.setUint32(20,d.length,true);ch.setUint32(24,d.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+  cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+d.length}
+ const cs=cen.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ const all=[...parts,...cen,new Uint8Array(e.buffer)];const out=new Uint8Array(all.reduce((a,b)=>a+b.length,0));let p=0;for(const a of all){out.set(a,p);p+=a.length}return out;
+}
+const xesc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

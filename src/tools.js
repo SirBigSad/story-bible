@@ -6,22 +6,50 @@ const tlUi={era:'all',who:''};
 function timelineRows(){
  const rows=[];
  for(const e of entries())for(const [k,v] of Object.entries(e.fields||{})){if(!DATE_FIELD.test(k))continue;const d=parseDate(v);if(!d)continue;rows.push({abs:d.abs,v,e,k,era:d.era||eraOf(d.abs)})}
+ for(const e of entries())for(const t of e.titles||[])for(const h of t.holders||[]){const d=parseDate(h.from);const p=W().entries[h.who];if(!d||!p)continue;rows.push({abs:d.abs,v:h.from,e:p,k:'becomes '+t.name,era:d.era||eraOf(d.abs),via:e})}
  return rows.sort((a,b)=>a.abs-b.abs||a.e.title.localeCompare(b.e.title));
 }
 VIEW.timeline=function(){
  const eras=W().cal.eras||[];let rows=timelineRows();
  if(tlUi.era!=='all')rows=rows.filter(r=>(r.era?r.era.id:'none')===tlUi.era);
- if(tlUi.who&&W().entries[tlUi.who]){const who=W().entries[tlUi.who];const nb=neighbours(who);rows=rows.filter(r=>r.e.id===who.id||nb.has(r.e.id))}
+ const who=tlUi.who&&W().entries[tlUi.who];
+ if(who){const nb=neighbours(who);rows=rows.filter(r=>r.e.id===who.id||nb.has(r.e.id))}
  const people=entries().filter(e=>e.type!=='event').sort((a,b)=>a.title.localeCompare(b.title));
  let lastEra='';
- mainPane.innerHTML=`<div class="wrap"><h2 class="v">Timeline</h2><p class="lead">Every date in your world, in order: any field like Year, Born, Died, Founded or Built. ${eras.length?'Dates use your calendar ('+eras.map(e=>esc(e.abbr)).join(', ')+').':'Set up eras in <a href="#calendar">Calendar</a> so “312 AS” and “40 BS” line up.'}</p>
+ const ageAt=(r)=>{if(!who||who.id===r.e.id)return'';const a=age(who,r.abs);return a&&!a.dead?` <span class="lab2">· ${esc(who.title)} is ${a.age}</span>`:''};
+ mainPane.innerHTML=`<div class="wrap"><h2 class="v">Timeline</h2><p class="lead">Every date in your world, in order: any field like Year, Born, Died, Founded or Built, plus who held which title. ${eras.length?'Dates use your calendar ('+eras.map(e=>esc(e.abbr)).join(', ')+').':'Set up eras in <a href="#calendar">Calendar</a> so “312 AS” and “40 BS” line up.'}</p>
+ <div class="subtabs"><button class="chip${tlUi.view!=='lanes'?' on':''}" data-a="tlview" data-k="list">List</button><button class="chip${tlUi.view==='lanes'?' on':''}" data-a="tlview" data-k="lanes">Side by side</button><button class="chip" data-go="calendar">${icon('cal',15)} Calendar</button></div>
+ ${tlUi.view==='lanes'?lanesHTML():`
  <div class="chips">${eras.length?`<button class="chip${tlUi.era==='all'?' on':''}" data-a="tlera" data-k="all">All eras</button>${eras.map(e=>`<button class="chip${tlUi.era===e.id?' on':''}" data-a="tlera" data-k="${e.id}">${esc(e.name)}</button>`).join('')}`:''}</div>
- <label class="f" style="max-width:360px"><span>Only show what involves</span><select class="in" id="tlWho"><option value="">Everyone and everything</option>${people.map(p=>`<option value="${p.id}"${p.id===tlUi.who?' selected':''}>${esc(p.title)}</option>`).join('')}</select></label>
+ <label class="f" style="max-width:360px"><span>Only show what involves</span><select class="in" id="tlWho"><option value="">Everyone and everything</option>${people.map(p=>`<option value="${p.id}"${p.id===tlUi.who?' selected':''}>${esc(p.title)}</option>`).join('')}</select>${who&&dateField(who,/^born$/i)!==null?'<small class="hint">Shows their age at each moment.</small>':''}</label>
  ${rows.length?`<div class="tl">${rows.map(r=>{const k=K(r.e.type);const eh=eras.length&&(r.era?r.era.id:'none')!==lastEra?`<div class="era">${esc(r.era?r.era.name:'Outside any era')}</div>`:'';lastEra=r.era?r.era.id:'none';const lab=/^(year|date)$/i.test(r.k)?'':r.k.toLowerCase();
-  return eh+`<div class="tli" style="--c:${k.color}"><div class="yr">${esc(r.v)}</div><button data-open="${r.e.id}"><b>${esc(r.e.title)}</b>${lab?` <span class="lab2">${esc(lab)}</span>`:''}<span>${esc(r.e.summary||'')}</span></button></div>`}).join('')}</div>`:
- `<div class="empty">${icon('event',40,'#e07a9a')}<h3>No dates${tlUi.who||tlUi.era!=='all'?' here':' yet'}</h3>Add a Year to an event, or Born to a character, and it will appear here.<br><br><button class="btn pri" data-a="newkind" data-k="event">New event</button></div>`}</div>`;
- $('tlWho').onchange=ev=>{tlUi.who=ev.target.value;route()};
+  return eh+`<div class="tli" style="--c:${k.color}"><div class="yr">${esc(r.v)}</div><button data-open="${(r.via||r.e).id}"><b>${esc(r.e.title)}</b>${lab?` <span class="lab2">${esc(lab)}</span>`:''}${ageAt(r)}<span>${esc(r.e.summary||'')}</span></button></div>`}).join('')}</div>`:
+ `<div class="empty">${icon('event',40,'#e07a9a')}<h3>No dates${tlUi.who||tlUi.era!=='all'?' here':' yet'}</h3>Add a Year to an event, or Born to a character, and it will appear here.<br><br><button class="btn pri" data-a="newkind" data-k="event">New event</button></div>`}`}</div>`;
+ if($('tlWho'))$('tlWho').onchange=ev=>{tlUi.who=ev.target.value;route()};
+ if($('laneMode'))$('laneMode').onchange=ev=>{tlUi.lanes=ev.target.value;route()};
 };
+ACT.tlview=el=>{tlUi.view=el.dataset.k;route()};
+ACT.lzoom=el=>{tlUi.zoom=Math.max(.05,Math.min(40,(tlUi.zoom||0)*(el.dataset.k==='in'?1.6:1/1.6)||1));route()};
+/* side-by-side: one lane per faction, place or character; dots where each one is involved */
+function lanesHTML(){
+ const mode=tlUi.lanes||'faction';
+ const laneEntries=entries().filter(e=>mode==='starred'?e.fav:e.type===mode).sort((a,b)=>a.title.localeCompare(b.title)).slice(0,30);
+ const rows=timelineRows();
+ const lanes=laneEntries.map(L=>{const nb=neighbours(L);return{L,items:rows.filter(r=>r.e.id===L.id||nb.has(r.e.id)||(r.via&&r.via.id===L.id))}}).filter(l=>l.items.length);
+ const all=lanes.flatMap(l=>l.items);
+ const opts=`<label class="f" style="max-width:300px"><span>One lane for each</span><select class="in" id="laneMode">${[['faction','Faction'],['place','Place'],['character','Character'],['starred','Starred entry']].concat(Object.entries(kinds()).filter(([k,t])=>t.custom).map(([k,t])=>[k,t.label])).map(([k,l])=>`<option value="${k}"${k===mode?' selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
+ if(!all.length)return opts+`<div class="empty">${icon('event',40,'#e07a9a')}<h3>Nothing to line up</h3>Link events to ${mode==='starred'?'starred entries':esc(K(mode).plural.toLowerCase())} and they'll appear in lanes here.</div>`;
+ const min=Math.min(...all.map(r=>r.abs)),max=Math.max(...all.map(r=>r.abs));const span=Math.max(1,max-min);
+ if(!tlUi.zoom)tlUi.zoom=Math.max(.05,Math.min(40,Math.max(200,Math.min(900,(mainPane.clientWidth||400)-260))/span));
+ const pxy=tlUi.zoom,pad=170,Wd=Math.round(span*pxy)+pad+120;
+ const X=a=>pad+(a-min)*pxy;
+ const step=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000,10000].find(s=>s*pxy>=90)||10000;
+ const ticks=[];for(let y=Math.ceil(min/step)*step;y<=max;y+=step)ticks.push(y);
+ const eraLab=y=>{const e=eraOf(y);return e?inEra(y,e)+' '+e.abbr:String(y)};
+ return opts+`<div class="row" style="margin-bottom:8px"><button class="btn sm" data-a="lzoom" data-k="out">−</button><button class="btn sm" data-a="lzoom" data-k="in">+</button><span class="note">Scroll sideways · tap a dot to open it</span></div>
+ <div class="lanes"><div style="width:${Wd}px"><div class="axis">${ticks.map(y=>`<span style="left:${X(y)}px">${esc(eraLab(y))}</span>`).join('')}</div>
+ ${lanes.map(l=>{let lastX=-999,row=0;return `<div class="lane"><div class="ln">${esc(l.L.title)}</div>${l.items.map(r=>{const x=X(r.abs);row=x-lastX<110?(row+1)%2:0;lastX=x;return `<button class="ev" style="left:${x}px;top:${10+row*24}px" data-open="${(r.via||r.e).id}" title="${esc(r.v+' · '+r.e.title)}"><i style="background:${K(r.e.type).color}"></i>${esc((r.e.id===l.L.id?r.k.toLowerCase():r.e.title).slice(0,22))}</button>`}).join('')}</div>`}).join('')}</div></div>`;
+}
 ACT.tlera=el=>{tlUi.era=el.dataset.k;route()};
 ACT.newkind=el=>{ui.type=el.dataset.k;go('new')};
 
@@ -93,6 +121,14 @@ const NAME_PRESETS={
  place:{name:'Place names',place:true,a:['Ash','Salt','Black','Gull','Iron','Mist','Thorn','Wind','Stone','Ember','Raven','Silver','Hollow','Cold','Red','Elder','Fen','High'],c:['port','haven','reach','fall','hollow','mere','crag','ford','watch','spire','marsh','gate','wick','moor','deep','holm','vale']}
 };
 const nameUi={style:'coastal',list:[]};
+/* every name style: the presets, your own, and any language with enough words */
+function allNameStyles(){const out=Object.entries(NAME_PRESETS).map(([k,p])=>({key:k,name:p.name}));for(const st of W().styles)out.push({key:st.id,name:'★ '+st.name});for(const e of entries())if((e.words||[]).length>=5)out.push({key:'lang:'+e.id,name:'Language: '+e.title});return out}
+function namesFor(key,n){
+ n=n||12;if(key&&key.startsWith('lang:')){const e=W().entries[key.slice(5)];return e?genMarkov(e.words.map(x=>x.w),n):[]}
+ const st=W().styles.find(s=>s.id===key);if(st)return genMarkov(st.examples,n);
+ const p=NAME_PRESETS[key]||NAME_PRESETS.coastal;const out=new Set();let t=0;while(out.size<n&&t++<300)out.add(genSyllable(p));return[...out];
+}
+function nameStyleOptions(sel){return `<option value="">No style</option>`+allNameStyles().map(s=>`<option value="${esc(s.key)}"${s.key===sel?' selected':''}>${esc(s.name)}</option>`).join('')}
 function genSyllable(p){const r=a=>a[Math.floor(Math.random()*a.length)];if(p.place)return r(p.a)+r(p.c);let s=r(p.a)+r(p.b)+r(p.c);if(Math.random()<.18)s=r(p.a)+r(p.c);return s.charAt(0).toUpperCase()+s.slice(1)}
 function genMarkov(examples,n){
  const ex=examples.map(s=>s.trim().toLowerCase()).filter(s=>s.length>1);if(ex.length<3)return[];
@@ -102,16 +138,12 @@ function genMarkov(examples,n){
   if(name.length>=Math.max(3,minL-1)&&name.length<=maxL&&!ex.includes(name))out.add(name.split(/([ -])/).map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join(''))}
  return[...out];
 }
-function genNames(){
- const st=W().styles.find(s=>s.id===nameUi.style);
- if(st)return genMarkov(st.examples,12);
- const p=NAME_PRESETS[nameUi.style]||NAME_PRESETS.coastal;const out=new Set();let t=0;while(out.size<12&&t++<200)out.add(genSyllable(p));return[...out];
-}
+function genNames(){return namesFor(nameUi.style,12)}
 VIEW.names=function(){
  if(!nameUi.list.length||VIEW.names.fresh)nameUi.list=genNames();VIEW.names.fresh=false;
  const styles=W().styles;const cur=styles.find(s=>s.id===nameUi.style);
  mainPane.innerHTML=`<div class="wrap"><button class="backbtn" data-go="more">‹ More</button><h2 class="v">Name generator</h2><p class="lead">Pick a style and roll. Make your own style from a few example names, and it will invent new ones that sound like them.</p>
- <div class="chips wrapc">${Object.entries(NAME_PRESETS).map(([k,p])=>`<button class="chip${nameUi.style===k?' on':''}" data-a="nstyle" data-k="${k}">${esc(p.name)}</button>`).join('')}${styles.map(s=>`<button class="chip${nameUi.style===s.id?' on':''}" data-a="nstyle" data-k="${s.id}">★ ${esc(s.name)}</button>`).join('')}<button class="chip" data-a="nnew">+ Your own style</button></div>
+ <div class="chips wrapc">${Object.entries(NAME_PRESETS).map(([k,p])=>`<button class="chip${nameUi.style===k?' on':''}" data-a="nstyle" data-k="${k}">${esc(p.name)}</button>`).join('')}${allNameStyles().filter(s=>!NAME_PRESETS[s.key]).map(s=>`<button class="chip${nameUi.style===s.key?' on':''}" data-a="nstyle" data-k="${esc(s.key)}">${esc(s.name)}</button>`).join('')}<button class="chip" data-a="nnew">+ Your own style</button></div>
  ${cur&&cur.examples.length<3?'<p class="note">Add at least 3 example names to this style.</p>':''}
  <div class="names">${nameUi.list.map(n=>`<button data-a="nuse" data-t="${esc(n)}">${esc(n)}</button>`).join('')}</div>
  <div class="row"><button class="btn pri" data-a="nroll">Roll again</button>${cur?`<button class="btn" data-a="nedit" data-id="${cur.id}">Edit this style</button>`:''}</div>
@@ -151,6 +183,14 @@ function checkWorld(){
    if(d!==null&&yr>d)add('dead:'+e.id+':'+x.id,'w',`${x.title} is linked to “${e.title}” (${e.fields.Year||e.fields.Date}) but died in ${x.fields.Died}.`,e);
    if(f!==null&&yr<f)add('found:'+e.id+':'+x.id,'w',`“${e.title}” (${e.fields.Year||e.fields.Date}) involves ${x.title}, which isn't founded until ${x.fields.Founded||x.fields.Built}.`,e)}}
  }
+ /* titles: overlapping holders, holders not alive */
+ for(const e of all)for(const t of e.titles||[]){const hs=(t.holders||[]).map(h=>({h,a:parseDate(h.from),b:parseDate(h.to),p:w.entries[h.who]})).filter(x=>x.a);
+  hs.sort((x,y)=>x.a.abs-y.a.abs);for(let i=1;i<hs.length;i++){const prev=hs[i-1];if(prev.b&&prev.b.abs>hs[i].a.abs)add('ovl:'+e.id+':'+t.id+':'+i,'w',`Two people hold “${t.name}” at once: ${prev.p?prev.p.title:'?'} (to ${prev.h.to}) and ${hs[i].p?hs[i].p.title:'?'} (from ${hs[i].h.from}).`,e)}
+  for(const x of hs){if(!x.p)continue;const b=dateField(x.p,/^born$/i),d=dateField(x.p,/^died$/i);if(b!==null&&x.a.abs<b)add('tb:'+e.id+':'+x.p.id,'w',`${x.p.title} holds “${t.name}” from ${x.h.from}, before being born.`,e);if(d!==null&&x.b&&x.b.abs>d+1)add('td:'+e.id+':'+x.p.id,'w',`${x.p.title} holds “${t.name}” until ${x.h.to}, after dying in ${x.p.fields.Died}.`,e)}}
+ /* places that sit inside themselves */
+ for(const e of all){let p=w.entries[e.parent],n=0;while(p&&n++<60){if(p.id===e.id){add('loop:'+e.id,'w',`${e.title} ends up inside itself (check the "Inside" settings).`,e,{label:'Fix',go:'edit/'+e.id});break}p=w.entries[p.parent]}}
+ /* ripple check */
+ for(const r of w.review||[]){const a=w.entries[r.id],b=w.entries[r.because];if(a&&b)add('rev:'+r.id+':'+r.because+':'+r.t,'w',`You changed “${b.title}”. “${a.title}” mentions it and may need updating.`,a,{label:'Edit',go:'edit/'+a.id})}
  /* near-duplicate names */
  const seen={};for(const e of all){const k=norm(e.title).replace(/^the\s+/,'').replace(/[^a-z0-9À-￿]/g,'');if(seen[k])add('dup:'+[seen[k].id,e.id].sort().join(':'),'w',`“${seen[k].title}” and “${e.title}” look like the same thing.`,e);else seen[k]=e}
  for(const m of w.maps)for(const p of m.pins)if(!w.entries[p.entry])add('pin:'+p.id,'w',`A pin on “${m.name}” points to a deleted entry.`,null,{label:'Open map',go:'map/'+m.id+'/'+p.id});

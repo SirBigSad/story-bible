@@ -1,14 +1,14 @@
 'use strict';
 /* main.js: one click handler for the whole app, keyboard shortcuts, and start-up. */
 
-S=load();ui.sort=S.ui.sort||'az';
+S=load();ui.sort=S.ui.sort||'az';applyLook();
 document.addEventListener('click',ev=>{
  const ext=ev.target.closest('a[href^="http"]');if(ext){ext.target='_blank';ext.rel='noopener';return}
  const el=ev.target.closest('[data-a],[data-go],[data-open],a.wl');
  if(!el||el.disabled)return;
  if(el.closest('#scrim')&&!el.closest('#dlg'))return;
  const d=el.dataset;
- if(el.matches('a.wl')){ev.preventDefault();const e=byTitle(d.t);if(dlgOpen())closeDlg();go(e?'e/'+e.id:'new/'+encodeURIComponent(d.t));return}
+ if(el.matches('a.wl')){ev.preventDefault();if(S.ui.previews!==false&&!el.closest('#dlg')){previewEntry(d.t);return}const e=byTitle(d.t);if(dlgOpen())closeDlg();go(e?'e/'+e.id:'new/'+encodeURIComponent(d.t));return}
  if(d.go!==undefined){if(dlgOpen())closeDlg();go(d.go);return}
  if(d.open){if(dlgOpen())closeDlg();go('e/'+d.open);return}
  if(d.a&&ACT[d.a]){ev.preventDefault();ACT[d.a](el,ev)}

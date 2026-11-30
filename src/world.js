@@ -74,33 +74,73 @@ function kindDialog(key){
  ${isBase?'':`<div class="grid2"><label class="f"><span>Name</span><input class="in" id="kL" value="${esc(cur.label)}" placeholder="Magic system"></label><label class="f"><span>Plural</span><input class="in" id="kP" value="${esc(cur.plural)}" placeholder="Magic systems"></label></div>
  <div class="f"><span class="flab">Colour</span><div class="swatches" id="kC">${SWATCHES.map(c=>`<button type="button" data-c="${c}" style="background:${c}" class="${c===color?'on':''}" aria-label="Colour ${c}"></button>`).join('')}</div></div>
  <div class="f"><span class="flab">Icon</span><div class="iconpick" id="kI">${KIND_ICONS.map(i=>`<button type="button" data-i="${i}" class="${i===ic?'on':''}">${icon(i,22)}</button>`).join('')}</div></div>`}
- <label class="f"><span>Fields, one per line. Names like Year, Born, Founded or anything with “date” go on the timeline.</span><textarea class="in" id="kF" style="min-height:150px">${esc(cur.fields.join('\n'))}</textarea></label>
+ <label class="f"><span>Fields, one per line. Add a description after a colon, like “Cost: what using it takes from you”. Names like Year, Born, Founded or anything with “date” go on the timeline.</span><textarea class="in" id="kF" style="min-height:170px">${esc(cur.fields.map(f=>{const h=(cur.hints||{})[f]||((w.kindHints||{})[key]||{})[f];return h?f+': '+h:f}).join('\n'))}</textarea></label>
  <div class="row end">${key?(isBase?`<button class="btn ghost" id="kHide">Hide this kind</button>`:`<button class="btn ghost danger" id="kDel">Delete</button>`):''}<span class="spacer"></span><button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="kOk">Save</button></div>`);
  if(!isBase){$('kC').onclick=ev=>{const b=ev.target.closest('[data-c]');if(!b)return;color=b.dataset.c;$('kC').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
   $('kI').onclick=ev=>{const b=ev.target.closest('[data-i]');if(!b)return;ic=b.dataset.i;$('kI').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}}
- $('kOk').onclick=()=>{const fields=$('kF').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  if(isBase){w.kindFields[key]=fields}
-  else{const label=$('kL').value.trim();if(!label){$('kL').focus();return}const k=key||'k'+uid();w.kinds[k]={label,plural:$('kP').value.trim()||label+'s',color,icon:ic,fields}}
+ $('kOk').onclick=()=>{const lines=$('kF').value.split('\n').map(s=>s.trim()).filter(Boolean);const fields=[],hints={};
+  for(const l of lines){const i=l.indexOf(':');const f=(i>0?l.slice(0,i):l).trim();if(!f)continue;fields.push(f);if(i>0&&l.slice(i+1).trim())hints[f]=l.slice(i+1).trim()}
+  if(isBase){w.kindFields[key]=fields;w.kindHints=w.kindHints||{};w.kindHints[key]=hints}
+  else{const label=$('kL').value.trim();if(!label){$('kL').focus();return}const k=key||'k'+uid();w.kinds[k]={label,plural:$('kP').value.trim()||label+'s',color,icon:ic,fields,hints}}
   touch();save();closeDlg();route()};
  if($('kHide'))$('kHide').onclick=()=>{if(used){toast('Move or delete the '+used+' '+cur.plural.toLowerCase()+' first.');return}w.hiddenKinds.push(key);touch();save();closeDlg();route()};
  if($('kDel'))$('kDel').onclick=()=>{ask('Delete the “'+cur.label+'” kind?',used?`Its ${used} ${used===1?'entry becomes a note':'entries become notes'}; nothing is lost.`:'No entries use it.','Delete',()=>{for(const e of entries())if(e.type===key){e.type='note';e.updated=now()}delete w.kinds[key];touch();save();route()})};
 }
 
 /* ---------- calendar ---------- */
+const calUi={y:null,m:0};
+function dayInfo(year,mi,day){
+ /* weekday, moon phases and holidays for a date, counting days from year 0 */
+ const c=W().cal;const yl=yearLen();let doy=0;for(let i=0;i<mi;i++)doy+=+c.months[i].days||0;doy+=day-1;
+ const abs=Math.floor(year)*yl+doy;const wd=c.weekdays.length?c.weekdays[((abs%c.weekdays.length)+c.weekdays.length)%c.weekdays.length]:'';
+ const moons=c.moons.map(mo=>{const cyc=+mo.cycle||29.5;const ph=(((abs-(+mo.offset||0))%cyc)+cyc)%cyc/cyc;return{mo,full:Math.abs(ph-.5)<.5/cyc,new:ph<1/cyc}});
+ const hol=c.holidays.filter(h=>+h.month===mi&&+h.day===day);return{wd,moons,hol};
+}
 VIEW.calendar=function(){
- const w=W();const eras=w.cal.eras;
- mainPane.innerHTML=`<div class="wrap"><button class="backbtn" data-go="more">‹ More</button><h2 class="v">Calendar and eras</h2>
- <p class="lead">Tell the app how your world counts years, so dates like “312 AS” and “40 BS” sort correctly on the timeline. Each era has a short name you write after the year, a starting point on one shared line, and a direction.</p>
- <div class="box"><h3>Eras</h3>
+ const w=W(),c=w.cal;const eras=c.eras;
+ const row=(list,key,cols)=>list.map((x,i)=>`<div class="erarow" style="grid-template-columns:${cols}">${key(x,i)}<button class="ibtn" data-a="calrm" data-l="${list===c.months?'months':list===c.weekdays?'weekdays':list===c.moons?'moons':'holidays'}" data-i="${i}" aria-label="Remove">✕</button></div>`).join('');
+ const nowD=parseDate(c.now);
+ if(calUi.y===null)calUi.y=nowD?nowD.year:0;
+ mainPane.innerHTML=`<div class="wrap"><button class="backbtn" data-go="more">‹ More</button><h2 class="v">Calendar</h2>
+ <p class="lead">How your world counts time. Eras make years line up (“40 BS” before “312 AS”); months, weekdays, moons and holidays make full dates like “3 Frostmoot 312 AS” work, sort correctly and show up in the month view.</p>
+ <div class="box"><h3>Story “now”</h3><input class="in" id="calNow" value="${esc(c.now||'')}" placeholder="e.g. 310 AS"><small class="hint">The present day of your story. Character pages show ages as of this date.</small></div>
+ <div class="box"><h3>Eras</h3><p class="note" style="margin:0 0 8px">Each has a short name you write after the year, where it starts on one shared line, and whether it counts forward (like AD) or backward (like BC). Eras of other cultures work as alternative calendars: every date shows its equivalent in the others.</p>
  <div class="erarow note"><span>Name</span><span>Short</span><span>Starts at</span><span>Counts</span><span></span></div>
  <div id="eraRows">${eras.map((e,i)=>`<div class="erarow"><input class="in" data-er="${i}" data-f="name" value="${esc(e.name)}" placeholder="After the Sundering"><input class="in" data-er="${i}" data-f="abbr" value="${esc(e.abbr)}" placeholder="AS"><input class="in" data-er="${i}" data-f="start" type="number" value="${esc(e.start)}"><select class="in" data-er="${i}" data-f="dir"><option value="1"${e.dir>=0?' selected':''}>forward</option><option value="-1"${e.dir<0?' selected':''}>backward</option></select><button class="ibtn" data-a="eradel" data-i="${i}" aria-label="Remove era">✕</button></div>`).join('')||'<p class="note">No eras yet: dates are plain numbers.</p>'}</div>
- <div class="row" style="margin-top:8px"><button class="btn" data-a="eraadd">+ Add era</button><button class="btn ghost" data-a="eraex">Use an example</button></div></div>
- <div class="box"><h3>Try a date</h3><input class="in" id="eraTry" placeholder="e.g. 40 BS"><p class="note" id="eraOut" style="margin:8px 0 0"></p></div>
- <p class="note">Backward eras count down toward their start, like BC. With “BS starts at 0, backward” and “AS starts at 0, forward”, 40 BS comes before 0 AS, which comes before 312 AS.</p></div>`;
- const tryIt=()=>{const v=$('eraTry').value;const d=parseDate(v);$('eraOut').textContent=v?(d?`Position ${d.abs} on the timeline${d.era?' · '+d.era.name:' · no era matched'}`:'No number found'):''};
+ <div class="row" style="margin-top:8px"><button class="btn sm" data-a="eraadd">+ Era</button><button class="btn sm ghost" data-a="eraex">Use an example</button></div></div>
+ <div class="box"><h3>Months <span class="note">${c.months.length?yearLen()+' days a year':''}</span></h3><div id="calMonths">${row(c.months,(x,i)=>`<input class="in" data-cl="months" data-i="${i}" data-f="name" value="${esc(x.name)}" placeholder="Month name"><input class="in" data-cl="months" data-i="${i}" data-f="days" type="number" value="${esc(x.days)}" placeholder="days">`,'minmax(0,2fr) minmax(0,1fr) 40px')}</div>
+ <div class="row" style="margin-top:8px"><button class="btn sm" data-a="caladd" data-l="months">+ Month</button>${c.months.length?'':'<button class="btn sm ghost" data-a="calex">Use an example</button>'}</div></div>
+ <div class="box"><h3>Days of the week</h3><input class="in" id="calWd" value="${esc(c.weekdays.join(', '))}" placeholder="Sunday, Moonday, … separated by commas"><small class="hint">As many as your world uses. Leave empty for no weeks.</small></div>
+ <div class="box"><h3>Moons</h3><div id="calMoons">${row(c.moons,(x,i)=>`<input class="in" data-cl="moons" data-i="${i}" data-f="name" value="${esc(x.name)}" placeholder="Moon name"><input class="in" data-cl="moons" data-i="${i}" data-f="cycle" type="number" value="${esc(x.cycle)}" placeholder="days per cycle"><input class="in" data-cl="moons" data-i="${i}" data-f="offset" type="number" value="${esc(x.offset||0)}" placeholder="offset">`,'minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 40px')}</div><button class="btn sm" data-a="caladd" data-l="moons" style="margin-top:8px">+ Moon</button></div>
+ <div class="box"><h3>Holidays</h3><div id="calHol">${row(c.holidays,(x,i)=>`<input class="in" data-cl="holidays" data-i="${i}" data-f="name" value="${esc(x.name)}" placeholder="Holiday name"><select class="in" data-cl="holidays" data-i="${i}" data-f="month">${c.months.map((m,j)=>`<option value="${j}"${+x.month===j?' selected':''}>${esc(m.name||'Month '+(j+1))}</option>`).join('')||'<option>Add months first</option>'}</select><input class="in" data-cl="holidays" data-i="${i}" data-f="day" type="number" value="${esc(x.day)}" placeholder="day">`,'minmax(0,2fr) minmax(0,1.4fr) minmax(0,.8fr) 40px')}</div><button class="btn sm" data-a="caladd" data-l="holidays" style="margin-top:8px"${c.months.length?'':' disabled'}>+ Holiday</button></div>
+ ${c.months.length?monthView():''}
+ <div class="box"><h3>Try a date</h3><input class="in" id="eraTry" placeholder="e.g. 3 ${esc(c.months[0]?.name||'Frostmoot')} 40 BS"><p class="note" id="eraOut" style="margin:8px 0 0"></p></div></div>`;
+ const tryIt=()=>{const v=$('eraTry').value;const d=parseDate(v);if(!v){$('eraOut').textContent='';return}if(!d){$('eraOut').textContent='No number found';return}
+  const parts=[`Year ${Math.floor(d.year)} on the shared line${d.era?' · '+d.era.name:' · no era matched'}`];if(d.month>=0){const di=dayInfo(d.year,d.month,d.day);if(di.wd)parts.push(di.wd);di.hol.forEach(h=>parts.push(h.name));di.moons.filter(x=>x.full).forEach(x=>parts.push(x.mo.name+' is full'))}
+  const other=eras.filter(x=>x!==d.era&&x.abbr).map(x=>inEra(d.abs,x)+' '+x.abbr);if(other.length)parts.push('= '+other.join(' = '));$('eraOut').textContent=parts.join(' · ')};
  $('eraTry').oninput=tryIt;
- $('eraRows').onchange=ev=>{const t=ev.target;if(t.dataset.er===undefined)return;const e=eras[+t.dataset.er];const f=t.dataset.f;e[f]=f==='start'||f==='dir'?+t.value:t.value.trim();touch();save();tryIt()};
+ const save2=()=>{touch();save()};
+ $('calNow').onchange=ev=>{c.now=ev.target.value.trim();save2()};
+ $('calWd').onchange=ev=>{c.weekdays=ev.target.value.split(',').map(x=>x.trim()).filter(Boolean);save2();route()};
+ mainPane.onchange=ev=>{const t=ev.target;if(t.dataset.er!==undefined){const e=eras[+t.dataset.er];const f=t.dataset.f;e[f]=f==='start'||f==='dir'?+t.value:t.value.trim();save2();tryIt()}
+  if(t.dataset.cl){const x=c[t.dataset.cl][+t.dataset.i];const f=t.dataset.f;x[f]=['days','cycle','offset','month','day'].includes(f)?+t.value:t.value.trim();save2();if(t.dataset.cl!=='moons'||f!=='name')route()}};
+ leaving=()=>{mainPane.onchange=null};
 };
+function monthView(){
+ const c=W().cal;const y=calUi.y,mi=Math.min(calUi.m,c.months.length-1),mo=c.months[mi];const days=+mo.days||30;
+ const firstWd=c.weekdays.length?((Math.floor(y)*yearLen()+c.months.slice(0,mi).reduce((a,m)=>a+(+m.days||0),0))%c.weekdays.length+c.weekdays.length)%c.weekdays.length:0;
+ const evs={};for(const e of entries())for(const [k,v] of Object.entries(e.fields||{})){if(!DATE_FIELD.test(k))continue;const d=parseDate(v);if(d&&d.month===mi&&Math.floor(d.year)===Math.floor(y))(evs[d.day]=evs[d.day]||[]).push(e)}
+ const cells=[];for(let i=0;i<firstWd;i++)cells.push('<div style="background:none;border:0"></div>');
+ for(let d=1;d<=days;d++){const di=dayInfo(y,mi,d);cells.push(`<div><b>${d}</b> ${di.moons.filter(x=>x.full).map(x=>`<span title="${esc(x.mo.name)} full">●</span>`).join('')}${di.moons.filter(x=>x.new).map(x=>`<span title="${esc(x.mo.name)} new">○</span>`).join('')}${di.hol.map(h=>`<span class="hol" style="display:block">${esc(h.name)}</span>`).join('')}${(evs[d]||[]).map(e=>`<a class="evd" data-open="${e.id}">${esc(e.title)}</a>`).join('')}</div>`)}
+ const era=eraOf(y);
+ return `<div class="box"><div class="row"><h3 class="grow" style="margin:0">${esc(mo.name||'Month')} ${era?inEra(y,era)+' '+esc(era.abbr):Math.floor(y)}</h3><button class="btn sm" data-a="calnav" data-d="-1">‹</button><button class="btn sm" data-a="calnav" data-d="1">›</button><button class="btn sm ghost" data-a="calyear">Year…</button></div>
+ <div class="month" style="--wd:${c.weekdays.length||7};margin-top:10px">${c.weekdays.map(w=>`<div class="hd">${esc(w.slice(0,3))}</div>`).join('')}${cells.join('')}</div><p class="note">● full moon · ○ new moon</p></div>`;
+}
+ACT.calnav=el=>{const c=W().cal;calUi.m+= +el.dataset.d;if(calUi.m<0){calUi.m=c.months.length-1;calUi.y--}if(calUi.m>=c.months.length){calUi.m=0;calUi.y++}route()};
+ACT.calyear=()=>askText('Go to year','Year (you can write an era, like 312 AS)',String(calUi.y),'Go',v=>{const d=parseDate(v);if(d){calUi.y=Math.floor(d.year);route()}});
+ACT.caladd=el=>{const c=W().cal;const l=el.dataset.l;c[l].push(l==='months'?{name:'',days:30}:l==='moons'?{name:'',cycle:29.5,offset:0}:{name:'',month:0,day:1});touch();save();route()};
+ACT.calrm=el=>{W().cal[el.dataset.l].splice(+el.dataset.i,1);touch();save();route()};
+ACT.calex=()=>{const c=W().cal;c.months=['Frostmoot','Thawing','Seedtime','Bloom','Highsun','Harvest','Leaffall','Longnight'].map(n=>({name:n,days:45}));if(!c.weekdays.length)c.weekdays=['Sunday','Moonday','Tideday','Windday','Fireday','Restday'];if(!c.moons.length)c.moons=[{name:'Pale moon',cycle:30,offset:0}];if(!c.holidays.length)c.holidays=[{name:'Founding Day',month:4,day:1},{name:'Night of Lanterns',month:7,day:45}];touch();save();route()};
 ACT.eraadd=()=>{W().cal.eras.push({id:uid(),name:'',abbr:'',start:0,dir:1});touch();save();route()};
 ACT.eradel=el=>{W().cal.eras.splice(+el.dataset.i,1);touch();save();route()};
 ACT.eraex=()=>{W().cal.eras=[{id:uid(),name:'Before the Founding',abbr:'BF',start:0,dir:-1},{id:uid(),name:'After the Founding',abbr:'AF',start:0,dir:1}];touch();save();route()};

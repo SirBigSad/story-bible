@@ -10,7 +10,7 @@ function editorHTML(id,val,ph,opts){
  opts=opts||{};
  const b=(cmd,label,title)=>`<button type="button" data-a="ed" data-cmd="${cmd}" title="${title}" aria-label="${title}">${label}</button>`;
  return `<div class="sme" id="${id}-wrap">
- <div class="toolbar">${b('link','[[ ]]','Link to an entry')}${b('h','H','Heading')}${b('b','<b>B</b>','Bold')}${b('i','<i>I</i>','Italic')}${b('list','•','Bullet list')}${b('quote','“','Quote')}${opts.scene?b('break','⁂','Scene break'):''}<span class="sep"></span>${b('undo','↶','Undo')}${b('redo','↷','Redo')}${b('find',icon('search',18),'Find and replace')}${b('outline','≡','Insert outline headings')}${b('preview','👁︎','Preview')}${b('focus','⛶','Focus mode')}</div>
+ <div class="toolbar">${b('link','[[ ]]','Link to an entry')}${b('h','H','Heading')}${b('b','<b>B</b>','Bold')}${b('i','<i>I</i>','Italic')}${b('list','•','Bullet list')}${b('quote','“','Quote')}${opts.scene?b('break','⁂','Scene break'):''}<span class="sep"></span>${b('undo','↶','Undo')}${b('redo','↷','Redo')}${b('find',icon('search',18),'Find and replace')}${b('outline','≡','Insert outline headings')}${b('prompt','?','A question to answer')}${b('preview','👁︎','Preview')}${b('focus','⛶','Focus mode')}</div>
  <div class="findbar" hidden><input class="in" id="fFind" placeholder="Find"><input class="in" id="fRep" placeholder="Replace with"><div class="row"><button type="button" class="btn sm" data-a="ed" data-cmd="fnext">Next</button><button type="button" class="btn sm" data-a="ed" data-cmd="frep">Replace</button><button type="button" class="btn sm" data-a="ed" data-cmd="fall">Replace all</button><span class="note" id="fCount"></span></div></div>
  <textarea class="in sme-ta" id="${id}" placeholder="${esc(ph||'')}" spellcheck="true">${esc(val)}</textarea>
  <div class="sme-prev body" hidden></div>
@@ -78,7 +78,7 @@ function edCmd(cmd){
   case'focus':{const on=!document.body.classList.contains('focus');document.body.classList.toggle('focus',on);w.querySelector('[data-cmd=focus]').classList.toggle('on',on);t.focus();if(on)toast('Focus mode. Tap ⛶ or press Esc to leave.');break}
  }
 }
-ACT.ed=el=>edCmd(el.dataset.cmd);
+ACT.ed=el=>{if(el.dataset.cmd==='prompt'){ACT.prompt();return}edCmd(el.dataset.cmd)};
 function findCount(){const q=$('fFind').value;$('fCount').textContent=q?plural((ED.ta.value.match(new RegExp(escRe(q),'gi'))||[]).length,'match','matches'):''}
 function findNext(){const t=ED.ta,q=$('fFind').value;if(!q)return;const v=t.value.toLowerCase(),ql=q.toLowerCase();let i=v.indexOf(ql,t.selectionEnd);if(i<0)i=v.indexOf(ql);if(i<0){toast('No matches');return}
  t.focus();t.setSelectionRange(i,i+q.length);
